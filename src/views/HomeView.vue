@@ -45,6 +45,7 @@ function resumeTo(part: string, id: string, page: number) {
           <RouterLink class="btn" :to="{ name: 'part', params: { part: 'main' } }">
             进入本篇
           </RouterLink>
+          <RouterLink class="btn btn-quiet" :to="{ name: 'world' }">世界观</RouterLink>
           <RouterLink
             v-if="latest"
             class="btn btn-quiet"

@@ -36,6 +36,11 @@ const router = createRouter({
       component: () => import('../views/GalleryView.vue'),
     },
     {
+      path: '/world',
+      name: 'world',
+      component: () => import('../views/WorldView.vue'),
+    },
+    {
       path: '/read',
       name: 'read',
       component: () => import('../views/ReadView.vue'),
@@ -46,6 +51,11 @@ const router = createRouter({
             path: '/config',
             name: 'config',
             component: () => import('../views/ConfigView.vue'),
+          } satisfies RouteRecordRaw,
+          {
+            path: '/world/edit',
+            name: 'world-edit',
+            component: () => import('../views/WorldEditView.vue'),
           } satisfies RouteRecordRaw,
         ]
       : []),

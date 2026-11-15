@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { Connect, Plugin } from 'vite'
 import { applyChapterEdits, type ChapterEdit } from './chapterEdits'
 import { applyDualMark, type DualItem } from './dualSpreads'
+import { characterSheetImage, normalizeWorldCast, worldMapImage } from './worldCast'
 
 interface StoredChapter {
   leftImageUrl?: string
@@ -107,6 +108,103 @@ export function chapterConfigPlugin(): Plugin {
             })
             res.setHeader('content-type', 'application/json; charset=utf-8')
             res.end(JSON.stringify({ ok: true, marked: Boolean(body.marked), count: next.length }))
+          } catch (error) {
+            res.statusCode = 400
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(
+              JSON.stringify({
+                ok: false,
+                error: error instanceof Error ? error.message : '保存失败',
+              }),
+            )
+          }
+        })()
+      })
+
+      server.middlewares.use('/__config/world-sheet', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        void (async () => {
+          try {
+            const body = JSON.parse(await readBody(req)) as { id?: string; remove?: boolean; data?: string }
+            const id = body.id ?? ''
+            if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('角色编号无效')
+            const dir = path.resolve(server.config.root, 'public/characters')
+            fs.mkdirSync(dir, { recursive: true })
+            const siblings = ['png', 'jpg', 'webp'].map((ext) => path.join(dir, `${id}.${ext}`))
+            if (body.remove) {
+              for (const file of siblings) if (fs.existsSync(file)) fs.unlinkSync(file)
+              res.setHeader('content-type', 'application/json; charset=utf-8')
+              res.end(JSON.stringify({ ok: true }))
+              return
+            }
+            const image = characterSheetImage(id, body.data ?? '')
+            for (const file of siblings) {
+              if (path.basename(file) !== image.fileName && fs.existsSync(file)) fs.unlinkSync(file)
+            }
+            fs.writeFileSync(path.join(dir, image.fileName), image.bytes)
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify({ ok: true, sheet: `/characters/${image.fileName}` }))
+          } catch (error) {
+            res.statusCode = 400
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(
+              JSON.stringify({
+                ok: false,
+                error: error instanceof Error ? error.message : '保存失败',
+              }),
+            )
+          }
+        })()
+      })
+
+      server.middlewares.use('/__config/world-map', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        void (async () => {
+          try {
+            const body = JSON.parse(await readBody(req)) as { data?: string }
+            const image = worldMapImage(body.data ?? '')
+            const dir = path.resolve(server.config.root, 'public')
+            const siblings = ['png', 'jpg', 'webp'].map((ext) => path.join(dir, `world-map.${ext}`))
+            for (const file of siblings) {
+              if (path.basename(file) !== image.fileName && fs.existsSync(file)) fs.unlinkSync(file)
+            }
+            fs.writeFileSync(path.join(dir, image.fileName), image.bytes)
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify({ ok: true, map: `/${image.fileName}` }))
+          } catch (error) {
+            res.statusCode = 400
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(
+              JSON.stringify({
+                ok: false,
+                error: error instanceof Error ? error.message : '保存失败',
+              }),
+            )
+          }
+        })()
+      })
+
+      server.middlewares.use('/__config/world', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 404
+          res.end()
+          return
+        }
+        void (async () => {
+          try {
+            const next = normalizeWorldCast(JSON.parse(await readBody(req)))
+            const full = path.resolve(server.config.root, 'src/data/world-cast.json')
+            fs.writeFileSync(full, `${JSON.stringify(next, null, 2)}\n`)
+            res.setHeader('content-type', 'application/json; charset=utf-8')
+            res.end(JSON.stringify({ ok: true }))
           } catch (error) {
             res.statusCode = 400
             res.setHeader('content-type', 'application/json; charset=utf-8')

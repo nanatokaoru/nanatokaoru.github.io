@@ -1,0 +1,1773 @@
+{
+  "characters": [
+    {
+      "id": "nana",
+      "name": "千草奈奈",
+      "group": "学生",
+      "line": "17岁 · 樱沟高中二年级A班 · 学生会副会长",
+      "sheet": "/characters/nana.png",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "千草奈奈（Nana Chigusa）"
+        },
+        {
+          "label": "年龄",
+          "value": "17岁（上大学时19岁）"
+        },
+        {
+          "label": "身高",
+          "value": "158CM"
+        },
+        {
+          "label": "体重",
+          "value": "48kg"
+        },
+        {
+          "label": "三围",
+          "value": "E罩杯"
+        },
+        {
+          "label": "外貌",
+          "value": "黑色长发，黑瞳"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中二年级A班，成绩优异；学生会副会长；田径部王牌"
+        }
+      ],
+      "personality": [
+        {
+          "label": "核心性格",
+          "value": "正义感强，受同学和后辈景仰"
+        },
+        {
+          "label": "优点",
+          "value": "正义感强、成绩优异、运动能力强"
+        },
+        {
+          "label": "缺点",
+          "value": "不懂拒绝别人，压力会一点点积下来"
+        }
+      ],
+      "background": "樱沟高中二年级A班的优等生，学生会副会长、田径部王牌。父母离异，由母亲千草忍单独抚养。母亲是警察，工作忙，常常不在家。奈奈力气很大，但不会做饭。",
+      "motives": [
+        {
+          "label": "核心动机",
+          "value": "档案未写"
+        },
+        {
+          "label": "短期目标",
+          "value": "档案未写"
+        },
+        {
+          "label": "长期目标",
+          "value": "考上东京大学，成为律师"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力",
+          "value": "成绩优异，力气大，田径部王牌"
+        },
+        {
+          "label": "弱点",
+          "value": "不懂拒绝别人，不会做饭"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "shinobu",
+          "text": "母亲。工作忙，不擅长料理，常不在家"
+        },
+        {
+          "targetId": "nanafather",
+          "text": "父亲。父母已离异"
+        },
+        {
+          "targetId": "kikuko",
+          "text": "奈奈向往的前辈"
+        },
+        {
+          "targetId": "yukari",
+          "text": "好友，同属A班"
+        },
+        {
+          "targetId": "miyu",
+          "text": "班级导师"
+        },
+        {
+          "targetId": "ryoko",
+          "text": "田径上的对手。凉子以前跑输过奈奈"
+        }
+      ]
+    },
+    {
+      "id": "kaoru",
+      "name": "杉村薰",
+      "group": "学生",
+      "line": "17岁 · 樱沟高中二年级F班",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "杉村薰（Kaoru Sugimura）"
+        },
+        {
+          "label": "年龄",
+          "value": "17岁"
+        },
+        {
+          "label": "身高",
+          "value": "155CM"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "黑色短发"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中二年级F班，成绩最差"
+        },
+        {
+          "label": "别名",
+          "value": "恶心村"
+        }
+      ],
+      "personality": [
+        {
+          "label": "核心性格",
+          "value": "很容易紧张"
+        },
+        {
+          "label": "优点",
+          "value": "擅长裁缝与料理"
+        },
+        {
+          "label": "缺点",
+          "value": "成绩最差、容易紧张、被同学轻视"
+        },
+        {
+          "label": "处境",
+          "value": "成绩垫底，又背着「恶心村」这个绰号，和班上的优等生落差很大"
+        }
+      ],
+      "background": "樱沟高中二年级F班，成绩最差，绰号「恶心村」。很容易紧张，却擅长裁缝和料理。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力",
+          "value": "擅长裁缝与料理"
+        },
+        {
+          "label": "弱点",
+          "value": "成绩最差，容易紧张"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "waka",
+          "text": "母亲"
+        },
+        {
+          "targetId": "grandpa",
+          "text": "祖父"
+        },
+        {
+          "targetId": "domoto",
+          "text": "损友"
+        },
+        {
+          "targetId": "hoshino",
+          "text": "损友"
+        },
+        {
+          "targetId": "yukari",
+          "text": "由香里叫他「恶心村」，完全看不起他"
+        },
+        {
+          "targetId": "hiroshi",
+          "text": "浩史轻视他"
+        },
+        {
+          "targetId": "toshihiko",
+          "text": "叔叔"
+        },
+        {
+          "targetId": "asuka",
+          "text": "堂妹"
+        }
+      ]
+    },
+    {
+      "id": "ryoko",
+      "name": "馆凉子",
+      "group": "学生",
+      "line": "17岁 · 白鸟女子学院高等部二年级 · 田径部",
+      "sheet": "/characters/ryoko.png",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "馆凉子（Ryoko Tachi）"
+        },
+        {
+          "label": "年龄",
+          "value": "17岁"
+        },
+        {
+          "label": "身高",
+          "value": "159CM"
+        },
+        {
+          "label": "体重",
+          "value": "51kg"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "黑色短发，皮肤浅黑"
+        },
+        {
+          "label": "身份",
+          "value": "白鸟女子学院高等部二年级；田径部，主攻七项全能"
+        }
+      ],
+      "personality": [
+        {
+          "label": "核心性格",
+          "value": "开朗大方，不拘小节"
+        },
+        {
+          "label": "说话",
+          "value": "第一人称用「仆」"
+        },
+        {
+          "label": "优点",
+          "value": "档案未写"
+        },
+        {
+          "label": "缺点",
+          "value": "档案未写"
+        }
+      ],
+      "background": "白鸟女子学院高等部二年级。田径部主攻七项全能，以前跑输过奈奈。",
+      "motives": [
+        {
+          "label": "核心动机",
+          "value": "档案未写"
+        },
+        {
+          "label": "短期目标",
+          "value": "档案未写"
+        },
+        {
+          "label": "长期目标",
+          "value": "准备当体育老师"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力",
+          "value": "田径七项全能"
+        },
+        {
+          "label": "弱点",
+          "value": "田径上曾输给奈奈"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "nana",
+          "text": "田径上的对手，以前跑输过奈奈"
+        }
+      ]
+    },
+    {
+      "id": "yukari",
+      "name": "睦月由香里",
+      "group": "学生",
+      "line": "樱沟高中二年级 · 学生会会计",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "睦月由香里（Yukari Mutsuki）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写年龄，樱沟高中二年级"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中二年级；学生会会计；与奈奈同属A班"
+        }
+      ],
+      "personality": [
+        {
+          "label": "缺点",
+          "value": "完全看不起薰，叫他「恶心村」"
+        },
+        {
+          "label": "优点",
+          "value": "档案未写"
+        }
+      ],
+      "background": "樱沟高中二年级，学生会会计，和奈奈同属A班，是奈奈的好友。叫薰「恶心村」，完全看不起他。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "nana",
+          "text": "好友，同属A班"
+        },
+        {
+          "targetId": "kaoru",
+          "text": "称他「恶心村」，完全看不起"
+        }
+      ]
+    },
+    {
+      "id": "jumanzi",
+      "name": "橘满子",
+      "group": "其他",
+      "line": "性玩具商店「Fans·Love」店长；更科修太郎的SM伙伴",
+      "sheet": "/characters/jumanzi.png",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "橘满子"
+        },
+        {
+          "label": "年龄",
+          "value": "30岁"
+        },
+        {
+          "label": "身高",
+          "value": "160CM"
+        },
+        {
+          "label": "体重",
+          "value": "50kg"
+        },
+        {
+          "label": "三围",
+          "value": "E罩杯"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "约30岁的美人，薰常去的性玩具商店「Fans·Love」的店长，对SM Play十分熟悉。东京大学文学部毕业，专攻日本史（专于明治以后文化风俗）。实际是更科修太郎的SM伙伴，穿有乳环。曾与上原爱竞争更科修太郎正妻之位。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "hiroshi",
+      "name": "矢神浩史",
+      "group": "学生",
+      "line": "樱沟高中二年级 · 学生会会长",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "矢神浩史（Hiroshi Yagami）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写年龄，樱沟高中二年级"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中二年级；学生会会长"
+        }
+      ],
+      "personality": [
+        {
+          "label": "缺点",
+          "value": "轻视薰"
+        },
+        {
+          "label": "说话",
+          "value": "称姐姐喜久子「外表乖巧，性格却不好对付」"
+        },
+        {
+          "label": "优点",
+          "value": "档案未写"
+        }
+      ],
+      "background": "樱沟高中二年级，学生会会长，有一个姐姐喜久子。他轻视薰。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力",
+          "value": "档案未写"
+        },
+        {
+          "label": "弱点",
+          "value": "对薰又厌恶又轻视"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kikuko",
+          "text": "姐姐"
+        },
+        {
+          "targetId": "kiyohiko",
+          "text": "堂哥"
+        },
+        {
+          "targetId": "kaoru",
+          "text": "轻视薰"
+        }
+      ]
+    },
+    {
+      "id": "kikuko",
+      "name": "矢神喜久子",
+      "group": "学生",
+      "line": "樱沟高中三年级 · 前学生会长",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "矢神喜久子（Kikuko Yagami）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写年龄，樱沟高中三年级"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中三年级；前学生会长；奈奈向往的前辈"
+        }
+      ],
+      "personality": [
+        {
+          "label": "核心性格",
+          "value": "弟弟说她外表乖巧，性格却不好对付"
+        },
+        {
+          "label": "优点",
+          "value": "档案未写"
+        },
+        {
+          "label": "缺点",
+          "value": "档案未写"
+        }
+      ],
+      "background": "樱沟高中三年级，前学生会长，浩史的姐姐，也是奈奈向往的前辈。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "hiroshi",
+          "text": "弟弟"
+        },
+        {
+          "targetId": "kiyohiko",
+          "text": "堂亲。清彦是浩史的堂哥"
+        },
+        {
+          "targetId": "nana",
+          "text": "奈奈向往的前辈"
+        }
+      ]
+    },
+    {
+      "id": "domoto",
+      "name": "堂本",
+      "group": "学生",
+      "line": "樱沟高中二年级 · 薰的同学",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "堂本（名未写）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写年龄，樱沟高中二年级"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "脸上有雀斑"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中二年级；薰的损友"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "樱沟高中二年级，薰的损友，脸上有雀斑。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kaoru",
+          "text": "损友"
+        }
+      ]
+    },
+    {
+      "id": "hoshino",
+      "name": "星野",
+      "group": "学生",
+      "line": "樱沟高中二年级 · 薰的同学",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "星野（名未写）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写年龄，樱沟高中二年级"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "体型偏胖"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中二年级；薰的损友"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "樱沟高中二年级，薰的损友。高中毕业后没有升学。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kaoru",
+          "text": "损友"
+        }
+      ]
+    },
+    {
+      "id": "miyu",
+      "name": "川上未祐",
+      "group": "其他",
+      "line": "28岁 · 樱沟高中教师",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "川上未祐（Miyu Kawakami）"
+        },
+        {
+          "label": "年龄",
+          "value": "28岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "樱沟高中教师；奈奈的班级导师"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "28岁，樱沟高中教师，奈奈的班级导师。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "nana",
+          "text": "班级导师"
+        }
+      ]
+    },
+    {
+      "id": "kiyohiko",
+      "name": "矢神清彦",
+      "group": "其他",
+      "line": "东京大学学生",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "矢神清彦（Kiyohiko Yagami）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "东京大学学生"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "东京大学学生，矢神浩史的堂哥，和浩史、喜久子同属矢神家。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "hiroshi",
+          "text": "堂弟"
+        },
+        {
+          "targetId": "kikuko",
+          "text": "堂亲"
+        }
+      ]
+    },
+    {
+      "id": "shinobu",
+      "name": "千草忍",
+      "group": "家人",
+      "line": "奈奈的母亲 · 特考组警察",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "千草忍（Shinobu Chigusa）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "奈奈的母亲；特考组警察、警备部长；已离婚"
+        }
+      ],
+      "personality": [
+        {
+          "label": "日常",
+          "value": "工作繁忙，常不在家"
+        },
+        {
+          "label": "缺点",
+          "value": "不擅长料理"
+        }
+      ],
+      "background": "奈奈的母亲，特考组警察、警备部长。已经离婚，一个人把奈奈养大。工作忙，常常不在家，也不擅长料理。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力",
+          "value": "特考组警察、警备部长"
+        },
+        {
+          "label": "弱点",
+          "value": "不擅长料理，工作忙，常不在家"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "nana",
+          "text": "女儿"
+        },
+        {
+          "targetId": "nanafather",
+          "text": "已离婚"
+        }
+      ]
+    },
+    {
+      "id": "nanafather",
+      "name": "奈奈的爸爸",
+      "group": "家人",
+      "line": "父母已离异",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "档案未写"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "奈奈的父亲，目前无业"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "奈奈的父亲。档案里只写了目前无业，其余未写。已经和千草忍离婚。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "nana",
+          "text": "女儿"
+        },
+        {
+          "targetId": "shinobu",
+          "text": "已离婚"
+        }
+      ]
+    },
+    {
+      "id": "waka",
+      "name": "杉村和香",
+      "group": "家人",
+      "line": "薰的母亲 · 在冲绳经营饰品店",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "杉村和香（Waka Sugimura）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "薰的母亲；在冲绳国际大道经营旅游饰品店"
+        }
+      ],
+      "personality": [
+        {
+          "label": "优点",
+          "value": "一个人把薰养大"
+        },
+        {
+          "label": "日常",
+          "value": "常不打招呼就进薰的房间，薰觉得烦"
+        }
+      ],
+      "background": "薰的母亲，一个人把薰养大。原本在东京做广告，一直想自己开一间店。后来薰的爷爷为了把她留在冲绳，买下国际大道上的一家旅游饰品店，她现在在那里经营。",
+      "motives": [
+        {
+          "label": "长期目标",
+          "value": "经营一间自己的店。这件事已经做到了"
+        },
+        {
+          "label": "核心动机",
+          "value": "档案未写"
+        },
+        {
+          "label": "短期目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kaoru",
+          "text": "儿子"
+        },
+        {
+          "targetId": "grandpa",
+          "text": "薰的爷爷买下饰品店，希望她留在冲绳"
+        },
+        {
+          "targetId": "toshihiko",
+          "text": "俊彦希望她回冲绳，帮忙照顾薰的爷爷"
+        }
+      ]
+    },
+    {
+      "id": "grandpa",
+      "name": "薰的爷爷",
+      "group": "家人",
+      "line": "在冲绳经营旅馆",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "档案未写"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "在冲绳经营一家旅馆"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "在冲绳经营一家旅馆。为了让薰的母亲杉村和香留在冲绳，给她买下了一间旅游饰品店。",
+      "motives": [
+        {
+          "label": "核心动机",
+          "value": "让薰的母亲留在冲绳"
+        },
+        {
+          "label": "短期目标",
+          "value": "档案未写"
+        },
+        {
+          "label": "长期目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kaoru",
+          "text": "孙子"
+        },
+        {
+          "targetId": "waka",
+          "text": "为了把她留在冲绳，买下旅游饰品店"
+        },
+        {
+          "targetId": "toshihiko",
+          "text": "俊彦希望和香回冲绳照顾他"
+        }
+      ]
+    },
+    {
+      "id": "toshihiko",
+      "name": "杉村俊彦",
+      "group": "家人",
+      "line": "薰的叔叔",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "杉村俊彦（Toshihiko Sugimura）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "薰的叔叔；杉村明日香的父亲"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "薰的叔叔，明日香的父亲。原本在冲绳上班，因为工作变动，今年秋天要带家人离开冲绳，所以希望和香回来帮忙照顾薰的爷爷。",
+      "motives": [
+        {
+          "label": "短期目标",
+          "value": "希望和香回冲绳，照顾薰的爷爷"
+        },
+        {
+          "label": "核心动机",
+          "value": "档案未写"
+        },
+        {
+          "label": "长期目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kaoru",
+          "text": "侄子"
+        },
+        {
+          "targetId": "asuka",
+          "text": "女儿"
+        },
+        {
+          "targetId": "waka",
+          "text": "希望她回冲绳照顾薰的爷爷"
+        },
+        {
+          "targetId": "grandpa",
+          "text": "希望和香回来照顾他"
+        }
+      ]
+    },
+    {
+      "id": "asuka",
+      "name": "杉村明日香",
+      "group": "家人",
+      "line": "薰的堂妹",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "杉村明日香（Asuka Sugimura）"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "薰的堂妹；杉村俊彦的女儿"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "薰的堂妹，杉村俊彦的女儿。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "kaoru",
+          "text": "堂兄"
+        },
+        {
+          "targetId": "toshihiko",
+          "text": "父亲"
+        }
+      ]
+    },
+    {
+      "id": "jingzi",
+      "name": "京子",
+      "group": "其他",
+      "line": "点助店里的职员；冲绳人；曾为暴走族；被称为「血腥的凶子」",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "京子"
+        },
+        {
+          "label": "年龄",
+          "value": "18岁"
+        },
+        {
+          "label": "身高",
+          "value": "156CM"
+        },
+        {
+          "label": "体重",
+          "value": "45kg"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "曾为暴走族，被称为「血腥的凶子」"
+        }
+      ],
+      "background": "点助店里的职员，冲绳人，曾为暴走族，被称为「血腥的凶子」。曾在聚会中见过杉村明日香。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "xiutailang",
+      "name": "更科修太郎",
+      "group": "其他",
+      "line": "SM小说作家；薰尊敬的作家",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "更科修太郎（Shutaro Sarashina）"
+        },
+        {
+          "label": "年龄",
+          "value": "50岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "SM小说作家，薰所尊敬的作家，其著作是薰「放松」的参考。实际是橘満子的SM伙伴，约50岁。曾是上原爱的SM伙伴，上原爱与満子曾为他竞争正妻之位。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "dianzhu",
+      "name": "点助",
+      "group": "其他",
+      "line": "SM道具手工师傅",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "点助"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "SM道具手工师傅，自己经营着一家手工店",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "bobu",
+      "name": "波部",
+      "group": "其他",
+      "line": "SM业界人士",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "波部"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "SM演出的举办人",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "dafu",
+      "name": "蓝川大辅",
+      "group": "其他",
+      "line": "川上未祐的男友；SM聊天室网名「DAICE」；同时做很多兼职",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "蓝川大辅"
+        },
+        {
+          "label": "年龄",
+          "value": "21岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "川上未祐的男友"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "川上未祐的男友，SM聊天室网名「DAICE」，同时做很多兼职。上学时期曾被女友嫌弃做爱没感觉而分手，留有阴影。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "弱点",
+          "value": "过去的阴影（曾被嫌弃做爱没感觉）"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "miyu",
+          "text": "男友"
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "name": "上原爱",
+      "group": "其他",
+      "line": "原AV女优，更科曾经的SM伙伴",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "上原爱"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "冲绳人，原AV女优，更科修太郎曾经的SM伙伴。曾和橘満子竞争更科修太郎正妻之位。现已重操旧业，正在寻找一名S，目标是薰。现已结婚，有一个6岁孩子，孩子已上小学。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    }
+  ],
+  "relations": [
+    {
+      "from": "nana",
+      "to": "shinobu",
+      "label": "母亲"
+    },
+    {
+      "from": "nana",
+      "to": "nanafather",
+      "label": "父亲"
+    },
+    {
+      "from": "kaoru",
+      "to": "waka",
+      "label": "母亲"
+    },
+    {
+      "from": "kaoru",
+      "to": "grandpa",
+      "label": "祖父"
+    },
+    {
+      "from": "kaoru",
+      "to": "asuka",
+      "label": "堂妹"
+    },
+    {
+      "from": "kaoru",
+      "to": "toshihiko",
+      "label": "叔叔"
+    },
+    {
+      "from": "kaoru",
+      "to": "domoto",
+      "label": "同学",
+      "mutual": true
+    },
+    {
+      "from": "kaoru",
+      "to": "hoshino",
+      "label": "同学",
+      "mutual": true
+    },
+    {
+      "from": "nana",
+      "to": "yukari",
+      "label": "同班好友",
+      "mutual": true
+    },
+    {
+      "from": "miyu",
+      "to": "nana",
+      "label": "学生"
+    },
+    {
+      "from": "nana",
+      "to": "kikuko",
+      "label": "前辈"
+    },
+    {
+      "from": "nana",
+      "to": "hiroshi",
+      "label": "学生会",
+      "mutual": true
+    },
+    {
+      "from": "hiroshi",
+      "to": "kikuko",
+      "label": "姐弟",
+      "mutual": true
+    },
+    {
+      "from": "nana",
+      "to": "ryoko",
+      "label": "田径对手",
+      "mutual": true
+    },
+    {
+      "from": "nana",
+      "to": "kaoru",
+      "label": "同学",
+      "mutual": true
+    },
+    {
+      "from": "nana",
+      "to": "kaoru",
+      "label": "奴隶"
+    },
+    {
+      "from": "kaoru",
+      "to": "nana",
+      "label": "主人"
+    }
+  ],
+  "places": [
+    {
+      "name": "樱沟高中",
+      "area": "东京",
+      "note": "奈奈、薰、由香里、浩史、喜久子就读"
+    },
+    {
+      "name": "白鸟女子学院",
+      "area": "东京",
+      "note": "凉子就读，与樱沟高中是田径上的对手"
+    },
+    {
+      "name": "东京大学",
+      "area": "东京",
+      "note": "清彦就读"
+    },
+    {
+      "name": "千草家",
+      "area": "东京",
+      "note": "奈奈与母亲千草忍的家"
+    },
+    {
+      "name": "矢神家",
+      "area": "东京",
+      "note": "浩史与喜久子的家"
+    },
+    {
+      "name": "睦月家",
+      "area": "东京",
+      "note": "由香里的家"
+    },
+    {
+      "name": "神社",
+      "area": "东京",
+      "note": "新年参拜的地方"
+    },
+    {
+      "name": "警局",
+      "area": "东京",
+      "note": "千草忍工作的地方"
+    },
+    {
+      "name": "河堤",
+      "area": "东京",
+      "note": "日常跑步的地方"
+    },
+    {
+      "name": "飞机场",
+      "area": "东京",
+      "note": "东京与冲绳之间的交通枢纽"
+    },
+    {
+      "name": "熏的爷爷的民宿",
+      "area": "冲绳",
+      "note": "薰的爷爷经营的旅馆"
+    },
+    {
+      "name": "国际大道饰品店",
+      "area": "冲绳",
+      "note": "杉村和香经营的旅游饰品店"
+    }
+  ],
+  "map": "/world-map.jpg"
+}

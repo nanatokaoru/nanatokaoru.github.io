@@ -1,0 +1,895 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
+import { useDocumentTitle } from '@/composables/useDocumentTitle'
+import {
+  WORLD_CHARACTERS,
+  WORLD_MAP,
+  WORLD_PLACES,
+  WORLD_RELATIONS,
+  type ProfileField,
+  type WorldCharacter,
+} from '@/data/world'
+import type { WorldCastFile } from '@/data/worldCast'
+
+useDocumentTitle('编辑世界观')
+
+type Tab = 'profile' | 'graph' | 'map'
+
+const draft = ref<WorldCastFile>(
+  JSON.parse(
+    JSON.stringify({
+      characters: WORLD_CHARACTERS,
+      relations: WORLD_RELATIONS,
+      places: WORLD_PLACES,
+      map: WORLD_MAP,
+    }),
+  ),
+)
+const saved = ref(JSON.stringify(draft.value))
+const placeKey = 'world-edit-place'
+const place = readPlace()
+const tab = ref<Tab>(place?.tab ?? 'profile')
+const selectedId = ref(
+  place?.selectedId && draft.value.characters.some((character) => character.id === place.selectedId)
+    ? place.selectedId
+    : (draft.value.characters[0]?.id ?? ''),
+)
+const saving = ref(false)
+const message = ref('')
+const messageOk = ref(false)
+
+type SheetChange = { kind: 'file'; file: File; preview: string } | { kind: 'clear' }
+
+const sheetChanges = ref<Record<string, SheetChange>>({})
+const mapChange = ref<{ file: File; preview: string } | null>(null)
+const dirty = computed(
+  () => mapChange.value !== null || Object.keys(sheetChanges.value).length > 0 || JSON.stringify(draft.value) !== saved.value,
+)
+const mapPreview = computed(() => mapChange.value?.preview || draft.value.map)
+const current = computed(() => draft.value.characters.find((c) => c.id === selectedId.value) ?? null)
+const sheetPreview = computed(() => {
+  const character = current.value
+  if (!character) return ''
+  const change = sheetChanges.value[character.id]
+  if (change?.kind === 'file') return change.preview
+  if (change?.kind === 'clear') return ''
+  return character.sheet || ''
+})
+
+const adding = ref(false)
+const newId = ref('')
+const newName = ref('')
+const newGroup = ref<WorldCharacter['group']>('学生')
+const addError = ref('')
+
+const BLANK = '档案未写'
+
+function blankCharacter(id: string, name: string, group: WorldCharacter['group']): WorldCharacter {
+  return {
+    id,
+    name,
+    group,
+    line: '',
+    basics: [
+      { label: '全名', value: name },
+      { label: '年龄', value: BLANK },
+      { label: '身高', value: BLANK },
+      { label: '体重', value: BLANK },
+      { label: '三围', value: BLANK },
+      { label: '外貌', value: BLANK },
+      { label: '身份', value: BLANK },
+    ],
+    personality: [{ label: '性格特质', value: BLANK }],
+    background: '',
+    motives: [{ label: '动机与目标', value: BLANK }],
+    abilities: [{ label: '能力与弱点', value: BLANK }],
+    relations: [],
+  }
+}
+
+function addPlace() {
+  draft.value.places.push({ name: '', area: '东京', note: '' })
+  tab.value = 'map'
+}
+
+function movePlace(index: number, step: -1 | 1) {
+  const list = draft.value.places
+  const target = index + step
+  if (target < 0 || target >= list.length) return
+  const [place] = list.splice(index, 1)
+  if (place) list.splice(target, 0, place)
+}
+
+function onMap(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    fail('地图只支持 png、jpg、webp')
+    return
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    fail('地图不能超过 8MB')
+    return
+  }
+  if (mapChange.value) URL.revokeObjectURL(mapChange.value.preview)
+  mapChange.value = { file, preview: URL.createObjectURL(file) }
+  message.value = ''
+}
+
+function moveCharacter(step: -1 | 1) {
+  const list = draft.value.characters
+  const index = list.findIndex((character) => character.id === selectedId.value)
+  const target = index + step
+  if (index < 0 || target < 0 || target >= list.length) return
+  const [character] = list.splice(index, 1)
+  if (character) list.splice(target, 0, character)
+}
+
+function startAdd() {
+  adding.value = true
+  addError.value = ''
+  tab.value = 'profile'
+}
+
+function cancelAdd() {
+  adding.value = false
+  addError.value = ''
+}
+
+function createCharacter() {
+  const id = newId.value.trim()
+  const name = newName.value.trim()
+  if (!/^[a-z][a-z0-9-]*$/.test(id)) {
+    addError.value = '编号要用小写英文开头，后面只能是小写英文、数字或短横线'
+    return
+  }
+  if (draft.value.characters.some((character) => character.id === id)) {
+    addError.value = '这个编号已经有了'
+    return
+  }
+  if (!name) {
+    addError.value = '请填写名字'
+    return
+  }
+  draft.value.characters.push(blankCharacter(id, name, newGroup.value))
+  selectedId.value = id
+  newId.value = ''
+  newName.value = ''
+  newGroup.value = '学生'
+  adding.value = false
+  addError.value = ''
+  message.value = ''
+}
+
+const sections: { key: 'basics' | 'personality' | 'motives' | 'abilities'; title: string }[] = [
+  { key: 'basics', title: '基本信息' },
+  { key: 'personality', title: '性格特质' },
+  { key: 'motives', title: '动机与目标' },
+  { key: 'abilities', title: '能力与弱点' },
+]
+
+function others(id: string) {
+  return draft.value.characters.filter((c) => c.id !== id)
+}
+
+function addField(list: ProfileField[]) {
+  list.push({ label: '', value: '' })
+}
+
+function addRelation(character: WorldCharacter) {
+  const target = others(character.id)[0]
+  if (!target) return
+  character.relations.push({ targetId: target.id, text: '' })
+}
+
+function addEdge() {
+  const [from, to] = draft.value.characters
+  if (!from || !to) return
+  draft.value.relations.push({ from: from.id, to: to.id, label: '' })
+}
+
+function fail(text: string) {
+  messageOk.value = false
+  message.value = text
+}
+
+function onSheet(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const character = current.value
+  if (!file || !character) return
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    fail('角色视图只支持 png、jpg、webp')
+    return
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    fail('角色视图不能超过 8MB')
+    return
+  }
+  const previous = sheetChanges.value[character.id]
+  if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
+  sheetChanges.value = {
+    ...sheetChanges.value,
+    [character.id]: { kind: 'file', file, preview: URL.createObjectURL(file) },
+  }
+  message.value = ''
+}
+
+function clearSheet() {
+  const character = current.value
+  if (!character) return
+  const previous = sheetChanges.value[character.id]
+  if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
+  if (!character.sheet && !previous) return
+  sheetChanges.value = { ...sheetChanges.value, [character.id]: { kind: 'clear' } }
+}
+
+function fileToBase64(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result ?? '')
+      const comma = result.indexOf(',')
+      resolve(comma >= 0 ? result.slice(comma + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
+
+async function saveMap() {
+  const change = mapChange.value
+  if (!change) return
+  const response = await fetch('/__config/world-map', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ data: await fileToBase64(change.file) }),
+  })
+  const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; map?: string } | null
+  if (!response.ok || !payload?.ok || !payload.map) throw new Error(payload?.error || '地图保存失败')
+  draft.value.map = payload.map
+  URL.revokeObjectURL(change.preview)
+  mapChange.value = null
+}
+
+async function saveSheets() {
+  for (const [id, change] of Object.entries(sheetChanges.value)) {
+    const character = draft.value.characters.find((item) => item.id === id)
+    if (!character) continue
+    const response = await fetch('/__config/world-sheet', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(
+        change.kind === 'clear'
+          ? { id, remove: true }
+          : { id, data: await fileToBase64(change.file) },
+      ),
+    })
+    const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; sheet?: string } | null
+    if (!response.ok || !payload?.ok) throw new Error(payload?.error || '角色视图保存失败')
+    if (change.kind === 'clear') delete character.sheet
+    else if (payload.sheet) character.sheet = payload.sheet
+    if (change.kind === 'file') URL.revokeObjectURL(change.preview)
+  }
+  sheetChanges.value = {}
+}
+
+function readPlace(): { tab: Tab; selectedId: string; scrollY: number } | null {
+  const raw = sessionStorage.getItem(placeKey)
+  if (!raw) return null
+  sessionStorage.removeItem(placeKey)
+  try {
+    const stored = JSON.parse(raw) as { tab?: string; selectedId?: string; scrollY?: number }
+    if (stored.tab !== 'profile' && stored.tab !== 'graph' && stored.tab !== 'map') return null
+    return {
+      tab: stored.tab,
+      selectedId: typeof stored.selectedId === 'string' ? stored.selectedId : '',
+      scrollY: typeof stored.scrollY === 'number' ? stored.scrollY : 0,
+    }
+  } catch {
+    return null
+  }
+}
+
+function rememberPlace() {
+  sessionStorage.setItem(
+    placeKey,
+    JSON.stringify({ tab: tab.value, selectedId: selectedId.value, scrollY: window.scrollY }),
+  )
+}
+
+let unloading = false
+
+function confirmLeave() {
+  return !dirty.value || window.confirm('还有没保存的修改，要离开吗？')
+}
+
+function onLeave(event: BeforeUnloadEvent) {
+  if (!dirty.value) return
+  event.preventDefault()
+}
+
+onBeforeRouteLeave(() => confirmLeave())
+onMounted(() => {
+  window.addEventListener('beforeunload', onLeave)
+  window.addEventListener('pagehide', () => {
+    unloading = true
+  })
+  if (!place) return
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+  const top = place.scrollY
+  requestAnimationFrame(() => window.scrollTo(0, top))
+})
+onUnmounted(() => {
+  window.removeEventListener('beforeunload', onLeave)
+  for (const change of Object.values(sheetChanges.value)) {
+    if (change.kind === 'file') URL.revokeObjectURL(change.preview)
+  }
+  if (mapChange.value) URL.revokeObjectURL(mapChange.value.preview)
+})
+
+async function save() {
+  saving.value = true
+  message.value = ''
+  try {
+    await saveSheets()
+    await saveMap()
+    rememberPlace()
+    const response = await fetch('/__config/world', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(draft.value),
+    })
+    const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+    if (!response.ok || !payload?.ok) {
+      if (!unloading) sessionStorage.removeItem(placeKey)
+      messageOk.value = false
+      message.value = payload?.error || '保存失败。请用本地 npm run dev 打开这个页面。'
+      return
+    }
+    saved.value = JSON.stringify(draft.value)
+    message.value = ''
+    window.setTimeout(() => {
+      if (!unloading) sessionStorage.removeItem(placeKey)
+    }, 2000)
+  } catch (error) {
+    if (!unloading) sessionStorage.removeItem(placeKey)
+    messageOk.value = false
+    message.value = error instanceof Error ? error.message : '保存失败。请用本地 npm run dev 打开这个页面。'
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="page edit-page">
+    <RouterLink class="back muted" :to="{ name: 'world' }">返回世界观</RouterLink>
+    <h1 class="display-title">编辑世界观</h1>
+    <p class="lead muted">
+      改完保存，会写回本地文件，世界观页刷新后就是新内容。角色编号在新增时确定，之后不能改。
+    </p>
+
+    <div class="tabs" role="tablist" aria-label="编辑内容">
+      <button type="button" role="tab" :aria-selected="tab === 'profile'" :class="{ active: tab === 'profile' }" @click="tab = 'profile'">
+        角色详情
+      </button>
+      <button type="button" role="tab" :aria-selected="tab === 'graph'" :class="{ active: tab === 'graph' }" @click="tab = 'graph'">
+        关系图
+      </button>
+      <button type="button" role="tab" :aria-selected="tab === 'map'" :class="{ active: tab === 'map' }" @click="tab = 'map'">
+        地图
+      </button>
+    </div>
+
+    <div v-if="tab === 'profile'" class="workspace">
+      <div class="roster-column">
+      <button type="button" class="text-btn add-character" @click="startAdd">新增角色</button>
+      <p class="hint muted roster-hint">上移、下移会改变世界观里同一分组的先后。</p>
+      <nav class="roster" aria-label="角色">
+        <div
+          v-for="(character, index) in draft.characters"
+          :key="character.id"
+          class="roster-row"
+          :class="{ active: character.id === selectedId }"
+        >
+          <button
+            type="button"
+            class="roster-name"
+            :aria-current="character.id === selectedId ? 'true' : undefined"
+            @click="selectedId = character.id"
+          >
+            <span>{{ character.name }}</span>
+            <span class="roster-group muted">{{ character.group }}</span>
+          </button>
+          <span v-if="character.id === selectedId" class="nudge">
+            <button type="button" class="text-btn" :disabled="index === 0" @click="moveCharacter(-1)">上移</button>
+            <button type="button" class="text-btn" :disabled="index === draft.characters.length - 1" @click="moveCharacter(1)">下移</button>
+          </span>
+        </div>
+      </nav>
+      </div>
+
+      <form v-if="adding" class="form" @submit.prevent="createCharacter">
+        <h2 class="form-title">新角色</h2>
+        <p class="hint muted">编号用小写英文，例如 asuka。保存之后不能再改。</p>
+        <label>
+          编号
+          <input v-model="newId" type="text" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="小写英文" />
+        </label>
+        <label>
+          名字
+          <input v-model="newName" type="text" maxlength="40" />
+        </label>
+        <label>
+          分组
+          <select v-model="newGroup">
+            <option value="学生">学生</option>
+            <option value="家人">家人</option>
+            <option value="其他">其他</option>
+          </select>
+        </label>
+        <p v-if="addError" class="status" role="alert">{{ addError }}</p>
+        <div class="new-actions">
+          <button type="submit" class="btn">添加</button>
+          <button type="button" class="text-btn" @click="cancelAdd">取消</button>
+        </div>
+      </form>
+      <form v-else-if="current" class="form" @submit.prevent="save">
+        <div class="pair">
+          <label>
+            名字
+            <input v-model="current.name" type="text" maxlength="40" />
+          </label>
+          <label>
+            分组
+            <select v-model="current.group">
+              <option value="学生">学生</option>
+              <option value="家人">家人</option>
+              <option value="其他">其他</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          一行介绍
+          <input v-model="current.line" type="text" maxlength="80" />
+        </label>
+
+        <section class="block">
+          <div class="block-head">
+            <h2>角色视图</h2>
+            <button v-if="sheetPreview" type="button" class="text-btn" @click="clearSheet">移除</button>
+          </div>
+          <p class="hint muted">三视图。选一张图片，保存后出现在角色详情顶部。</p>
+          <img v-if="sheetPreview" class="sheet-preview" :src="sheetPreview" alt="" />
+          <label class="file">
+            {{ sheetPreview ? '更换图片' : '选择图片' }}
+            <input type="file" accept="image/png,image/jpeg,image/webp" @change="onSheet" />
+          </label>
+        </section>
+        <label>
+          背景故事
+          <textarea v-model="current.background" rows="5" maxlength="2000" />
+        </label>
+
+        <section v-for="section in sections" :key="section.key" class="block">
+          <div class="block-head">
+            <h2>{{ section.title }}</h2>
+            <button type="button" class="text-btn" @click="addField(current[section.key])">添加一项</button>
+          </div>
+          <div v-for="(field, index) in current[section.key]" :key="index" class="field-row">
+            <input v-model="field.label" type="text" maxlength="20" placeholder="名称" aria-label="名称" />
+            <input v-model="field.value" type="text" maxlength="500" placeholder="内容，留空表示档案未写" aria-label="内容" />
+            <button type="button" class="text-btn" @click="current[section.key].splice(index, 1)">删除</button>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <h2>与其他角色的关系</h2>
+            <button type="button" class="text-btn" @click="addRelation(current)">添加一条</button>
+          </div>
+          <p class="hint muted">这里的句子出现在角色详情里。关系图上的箭头在「关系图」里改。</p>
+          <div v-for="(rel, index) in current.relations" :key="index" class="field-row">
+            <select v-model="rel.targetId" aria-label="关系对象">
+              <option v-for="person in others(current.id)" :key="person.id" :value="person.id">
+                {{ person.name }}
+              </option>
+            </select>
+            <input v-model="rel.text" type="text" maxlength="200" placeholder="一句话说明" aria-label="关系说明" />
+            <button type="button" class="text-btn" @click="current.relations.splice(index, 1)">删除</button>
+          </div>
+        </section>
+      </form>
+    </div>
+
+    <section v-else-if="tab === 'graph'" class="graph-edit">
+      <div class="block-head">
+        <h2>箭头</h2>
+        <button type="button" class="text-btn" @click="addEdge">添加一条</button>
+      </div>
+      <p class="hint muted">从谁指向谁。勾上「双向」后两端都有箭头。文字写在箭头上。</p>
+      <div v-for="(edge, index) in draft.relations" :key="index" class="edge-row">
+        <select v-model="edge.from" aria-label="起点">
+          <option v-for="person in draft.characters" :key="person.id" :value="person.id">{{ person.name }}</option>
+        </select>
+        <span class="arrow muted" aria-hidden="true">→</span>
+        <select v-model="edge.to" aria-label="终点">
+          <option v-for="person in draft.characters" :key="person.id" :value="person.id">{{ person.name }}</option>
+        </select>
+        <input v-model="edge.label" type="text" maxlength="20" placeholder="箭头上的字" aria-label="箭头文字" />
+        <label class="mutual">
+          <input v-model="edge.mutual" type="checkbox" />
+          双向
+        </label>
+        <button type="button" class="text-btn" @click="draft.relations.splice(index, 1)">删除</button>
+      </div>
+    </section>
+
+    <section v-else class="graph-edit">
+      <h2>地图</h2>
+      <p class="hint muted">示意地图。换一张图片，保存后出现在世界观页顶部。</p>
+      <img class="map-preview" :src="mapPreview" alt="" />
+      <label class="file">
+        更换地图
+        <input type="file" accept="image/png,image/jpeg,image/webp" @change="onMap" />
+      </label>
+
+      <div class="block-head place-head">
+        <h2>地点</h2>
+        <button type="button" class="text-btn" @click="addPlace">新增地点</button>
+      </div>
+      <p class="hint muted">同一区域里，上面的地点排在前面。说明可以留空。</p>
+      <div v-for="(place, index) in draft.places" :key="index" class="place-row">
+        <input v-model="place.name" type="text" maxlength="40" placeholder="名字" aria-label="地点名字" />
+        <select v-model="place.area" aria-label="区域">
+          <option value="东京">东京</option>
+          <option value="冲绳">冲绳</option>
+        </select>
+        <input v-model="place.note" type="text" maxlength="200" placeholder="说明" aria-label="地点说明" />
+        <span class="place-actions">
+          <button type="button" class="text-btn" :disabled="index === 0" @click="movePlace(index, -1)">上移</button>
+          <button type="button" class="text-btn" :disabled="index === draft.places.length - 1" @click="movePlace(index, 1)">下移</button>
+          <button type="button" class="text-btn" @click="draft.places.splice(index, 1)">删除</button>
+        </span>
+      </div>
+    </section>
+
+    <div class="savebar">
+      <p class="status" :class="{ ok: messageOk }" role="status">{{ message }}</p>
+      <button type="button" class="btn" :disabled="!dirty || saving" @click="save">
+        {{ saving ? '保存中' : dirty ? '保存' : '已保存' }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  margin-bottom: 10px;
+}
+
+.lead {
+  max-width: 40em;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tabs button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-frame);
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button.active {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  padding-bottom: 88px;
+}
+
+.roster-column {
+  align-self: start;
+  position: sticky;
+  top: 16px;
+}
+
+.add-character {
+  margin-bottom: 8px;
+}
+
+.form-title {
+  font-size: 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.new-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.roster-hint {
+  margin: 0 0 8px;
+}
+
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.roster-row.active .roster-name {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.35);
+}
+
+.roster-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nudge {
+  display: flex;
+  gap: 8px;
+  padding: 0 10px 4px;
+}
+
+.nudge button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.roster-group {
+  font-size: 12px;
+}
+
+.form,
+.graph-edit {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 88px;
+}
+
+.form {
+  padding-bottom: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  gap: 12px;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(59, 42, 51, 0.16);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.block h2,
+.graph-edit h2 {
+  font-size: 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.hint {
+  margin: -4px 0 8px;
+  font-size: 13px;
+}
+
+.map-preview {
+  display: block;
+  width: min(100%, 720px);
+  height: auto;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-frame);
+}
+
+.place-head {
+  margin-top: 22px;
+}
+
+.place-row {
+  display: grid;
+  grid-template-columns: minmax(8em, 1fr) 6.5em minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.place-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.place-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sheet-preview {
+  display: block;
+  width: min(100%, 520px);
+  height: auto;
+  margin-bottom: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-frame);
+}
+
+label.file {
+  display: inline-flex;
+  width: fit-content;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.file input {
+  display: none;
+}
+
+.field-row,
+.edge-row {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.edge-row {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 8em auto auto;
+}
+
+.arrow {
+  text-align: center;
+}
+
+.mutual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.mutual input {
+  width: auto;
+  min-height: 0;
+}
+
+.text-btn {
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.savebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 247, 249, 0.96);
+  border-top: 1px solid rgba(59, 42, 51, 0.08);
+}
+
+.status {
+  min-height: 1.4em;
+  font-size: 14px;
+  color: var(--color-accent);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .roster-column {
+    position: static;
+  }
+
+  .roster {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .roster-row {
+    flex: none;
+  }
+
+  .pair,
+  .field-row,
+  .edge-row,
+  .place-row {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
