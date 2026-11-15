@@ -29,6 +29,20 @@ describe('imageLang', () => {
     expect(zhImage(`${jp}/210.jpg`)).toBe(`${cn}/第 211 頁.jpg`)
   })
 
+  it('maps the summer volumes onto their Chinese scans', () => {
+    const jp2 = '/image/[甘詰留太] 奈奈与薰的SM日记 - 夏日篇 [彩色][日语] - Vol.02'
+    const cn2 = '/image/[甘詰留太] 奈奈与薰的SM日记 - 夏日篇 [黑白][中文] - Vol.02'
+    expect(zhImage(`${jp2}/1.jpg`)).toBe(`${cn2}/封面.jpg`)
+    expect(zhImage(`${jp2}/2.jpg`)).toBe(`${cn2}/第 1 頁.jpg`)
+    expect(hasZhImage(`${jp2}/8.jpg`)).toBe(false)
+    const jp1 = '/image/[甘詰留太] 奈奈与薰的SM日记 - 夏日篇 [彩色][日语] - Vol.01'
+    const cn1 = '/image/[甘詰留太] 奈奈与薰的SM日记 - 夏日篇 [黑白][中文] - Vol.01'
+    expect(zhImage(`${jp1}/1.jpg`)).toBe(`${cn1}/封面.jpg`)
+    expect(zhImage(`${jp1}/9.jpg`)).toBe(`${cn1}/第 8 頁.jpg`)
+    expect(zhImage(`${jp1}/59.jpg`)).toBe(`${cn1}/第 50 頁.jpg`)
+    expect(zhImage(`${jp1}/60.jpg`)).toBe(`${cn1}/第 50 頁.jpg`)
+  })
+
   it('leaves Japanese pages in place, and unmapped pages on the Japanese file', () => {
     expect(pageImage(`${jp}/26.jpg`, 'ja')).toBe(`${jp}/26.jpg`)
     expect(pageImage(`${jp}/26.jpg`, 'zh')).toBe(`${cn}/第 26 頁.jpg`)
