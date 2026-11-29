@@ -1,4 +1,10 @@
-import type { CharacterRelation, ProfileField, WorldCharacter, WorldPlace, WorldRelation } from './world'
+import type {
+  CharacterRelation,
+  ProfileField,
+  WorldCharacter,
+  WorldPlace,
+  WorldRelation,
+} from './world'
 
 export interface WorldCastFile {
   characters: WorldCharacter[]
@@ -8,16 +14,27 @@ export interface WorldCastFile {
 }
 
 const GROUPS = new Set(['学生', '家人', '其他'])
-const AREAS = new Set(['东京', '冲绳'])
 const MAX_SHEET_BYTES = 8 * 1024 * 1024
 
 function sheetOf(value: unknown, id: string): { sheet: string } | Record<string, never> {
   if (value == null || value === '') return {}
   const sheet = text(value, `${id} 的角色视图`, 80)
-  if (sheet !== `/characters/${id}.png` && sheet !== `/characters/${id}.jpg` && sheet !== `/characters/${id}.webp`) {
+  if (
+    sheet !== `/characters/${id}.png` &&
+    sheet !== `/characters/${id}.jpg` &&
+    sheet !== `/characters/${id}.webp`
+  ) {
     throw new Error(`${id} 的角色视图路径无效`)
   }
   return { sheet }
+}
+
+function portraitOf(value: unknown, id: string): { portrait: string } | Record<string, never> {
+  if (value == null || value === '') return {}
+  const portrait = text(value, `${id} 的卡片图片`, 80)
+  const allowed = ['png', 'jpg', 'webp'].map((ext) => `/characters/${id}-card.${ext}`)
+  if (!allowed.includes(portrait)) throw new Error(`${id} 的卡片图片路径无效`)
+  return { portrait }
 }
 
 function sniffSheet(bytes: Uint8Array): 'png' | 'jpg' | 'webp' | null {
@@ -51,10 +68,23 @@ function decodeImage(base64: string): { ext: 'png' | 'jpg' | 'webp'; bytes: Uint
 }
 
 /** Decode an uploaded turnaround and decide its file name from the image itself. */
-export function characterSheetImage(id: string, base64: string): { fileName: string; bytes: Uint8Array } {
+export function characterSheetImage(
+  id: string,
+  base64: string,
+): { fileName: string; bytes: Uint8Array } {
   if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('角色编号无效')
   const image = decodeImage(base64)
   return { fileName: `${id}.${image.ext}`, bytes: image.bytes }
+}
+
+/** Card portrait. The file name stays apart from the turnaround `{id}.png`. */
+export function characterPortraitImage(
+  id: string,
+  base64: string,
+): { fileName: string; bytes: Uint8Array } {
+  if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('角色编号无效')
+  const image = decodeImage(base64)
+  return { fileName: `${id}-card.${image.ext}`, bytes: image.bytes }
 }
 
 /** Decode a replacement for the world map. The public file name stays world-map. */
@@ -101,8 +131,17 @@ function relationsOf(value: unknown, id: string, ids: Set<string>): CharacterRel
 /** Check a cast document before it is written back to world-cast.json. */
 export function normalizeWorldCast(input: unknown): WorldCastFile {
   if (!input || typeof input !== 'object') throw new Error('请求无效')
-  const body = input as { characters?: unknown; relations?: unknown; places?: unknown; map?: unknown }
-  if (!Array.isArray(body.characters) || body.characters.length < 1 || body.characters.length > 40) {
+  const body = input as {
+    characters?: unknown
+    relations?: unknown
+    places?: unknown
+    map?: unknown
+  }
+  if (
+    !Array.isArray(body.characters) ||
+    body.characters.length < 1 ||
+    body.characters.length > 40
+  ) {
     throw new Error('角色列表无效')
   }
 
@@ -124,6 +163,7 @@ export function normalizeWorldCast(input: unknown): WorldCastFile {
       group: group as WorldCharacter['group'],
       line: text(row.line, `${name} 的一行介绍`, 80),
       ...sheetOf(row.sheet, id),
+      ...portraitOf(row.portrait, id),
       basics: fields(row.basics, `${name} 的基本信息`),
       personality: fields(row.personality, `${name} 的性格特质`),
       background: text(row.background, `${name} 的背景故事`, 2000),
@@ -174,9 +214,9 @@ function placesOf(value: unknown): WorldPlace[] {
     if (!name) throw new Error('有一个地点没有名字')
     if (names.has(name)) throw new Error(`地点「${name}」重复了`)
     names.add(name)
-    const area = text(row.area, `${name} 的区域`, 10)
-    if (!AREAS.has(area)) throw new Error(`${name} 的区域无效`)
-    return { name, area: area as WorldPlace['area'], note: text(row.note, `${name} 的说明`, 200) }
+    const area = text(row.area, `${name} 的区域`, 20)
+    if (!area) throw new Error(`${name} 没有区域`)
+    return { name, area, note: text(row.note, `${name} 的说明`, 200) }
   })
 }
 

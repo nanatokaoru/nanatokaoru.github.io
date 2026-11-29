@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { characterSheetImage, normalizeWorldCast, worldMapImage } from '../worldCast'
+import { characterPortraitImage, characterSheetImage, normalizeWorldCast, worldMapImage } from '../worldCast'
 
 const cast = {
   characters: [
@@ -65,6 +65,24 @@ describe('normalizeWorldCast', () => {
     expect(() => normalizeWorldCast(broken)).toThrow(/角色视图路径无效/)
   })
 
+  it('keeps a card portrait that belongs to that character', () => {
+    const next = structuredClone(cast)
+    Object.assign(next.characters[0], { portrait: '/characters/nana-card.jpg' })
+    expect(normalizeWorldCast(next).characters[0]?.portrait).toBe('/characters/nana-card.jpg')
+  })
+
+  it('rejects a card portrait pointed at someone else', () => {
+    const broken = structuredClone(cast)
+    Object.assign(broken.characters[0], { portrait: '/characters/kaoru-card.jpg' })
+    expect(() => normalizeWorldCast(broken)).toThrow(/卡片图片路径无效/)
+  })
+
+  it('names an uploaded card image apart from the turnaround', () => {
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    expect(characterPortraitImage('nana', png).fileName).toBe('nana-card.png')
+  })
+
   it('names an uploaded png after the character', () => {
     const png =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -82,6 +100,18 @@ describe('normalizeWorldCast', () => {
     const saved = normalizeWorldCast(next)
     expect(saved.map).toBe('/world-map.png')
     expect(saved.places).toEqual([{ name: '樱沟高中', area: '东京', note: '学校' }])
+  })
+
+  it('keeps a place bound to a new area', () => {
+    const next = structuredClone(cast)
+    Object.assign(next, { places: [{ name: '乡间别墅', area: '水户', note: '' }] })
+    expect(normalizeWorldCast(next).places[0]?.area).toBe('水户')
+  })
+
+  it('rejects a place without an area', () => {
+    const broken = structuredClone(cast)
+    Object.assign(broken, { places: [{ name: '乡间别墅', area: '  ', note: '' }] })
+    expect(() => normalizeWorldCast(broken)).toThrow(/没有区域/)
   })
 
   it('rejects a repeated place name', () => {

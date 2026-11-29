@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
+import PortraitCrop from '@/components/PortraitCrop.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import {
   WORLD_CHARACTERS,
@@ -39,15 +40,23 @@ const saving = ref(false)
 const message = ref('')
 const messageOk = ref(false)
 
-type SheetChange = { kind: 'file'; file: File; preview: string } | { kind: 'clear' }
+type ImageChange = { kind: 'file'; file: File; preview: string } | { kind: 'clear' }
 
-const sheetChanges = ref<Record<string, SheetChange>>({})
+const sheetChanges = ref<Record<string, ImageChange>>({})
+const portraitChanges = ref<Record<string, ImageChange>>({})
+const cropping = ref<{ id: string; file: File } | null>(null)
 const mapChange = ref<{ file: File; preview: string } | null>(null)
 const dirty = computed(
-  () => mapChange.value !== null || Object.keys(sheetChanges.value).length > 0 || JSON.stringify(draft.value) !== saved.value,
+  () =>
+    mapChange.value !== null ||
+    Object.keys(sheetChanges.value).length > 0 ||
+    Object.keys(portraitChanges.value).length > 0 ||
+    JSON.stringify(draft.value) !== saved.value,
 )
 const mapPreview = computed(() => mapChange.value?.preview || draft.value.map)
-const current = computed(() => draft.value.characters.find((c) => c.id === selectedId.value) ?? null)
+const current = computed(
+  () => draft.value.characters.find((c) => c.id === selectedId.value) ?? null,
+)
 const sheetPreview = computed(() => {
   const character = current.value
   if (!character) return ''
@@ -55,6 +64,18 @@ const sheetPreview = computed(() => {
   if (change?.kind === 'file') return change.preview
   if (change?.kind === 'clear') return ''
   return character.sheet || ''
+})
+const portraitPreview = computed(() => {
+  const character = current.value
+  if (!character) return ''
+  const change = portraitChanges.value[character.id]
+  if (change?.kind === 'file') return change.preview
+  if (change?.kind === 'clear') return ''
+  return character.portrait || ''
+})
+
+watch(selectedId, () => {
+  cropping.value = null
 })
 
 const adding = ref(false)
@@ -88,12 +109,52 @@ function blankCharacter(id: string, name: string, group: WorldCharacter['group']
   }
 }
 
+const namingArea = ref<Record<number, true>>({})
+const areaNames = computed(() => {
+  const names: string[] = []
+  for (const place of draft.value.places) {
+    const area = place.area.trim()
+    if (area && !names.includes(area)) names.push(area)
+  }
+  return names
+})
+
 function addPlace() {
   draft.value.places.push({ name: '', area: '东京', note: '' })
   tab.value = 'map'
 }
 
+function onAreaPick(index: number, event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (value === '__new__') {
+    namingArea.value = { ...namingArea.value, [index]: true }
+    draft.value.places[index].area = ''
+    void nextTick(() => document.querySelector<HTMLInputElement>(`[data-new-area="${index}"]`)?.focus())
+    return
+  }
+  const next = { ...namingArea.value }
+  delete next[index]
+  namingArea.value = next
+  draft.value.places[index].area = value
+}
+
+function finishArea(index: number) {
+  const place = draft.value.places[index]
+  if (!place) return
+  place.area = place.area.trim()
+  if (!place.area) return
+  const next = { ...namingArea.value }
+  delete next[index]
+  namingArea.value = next
+}
+
+function removePlace(index: number) {
+  namingArea.value = {}
+  draft.value.places.splice(index, 1)
+}
+
 function movePlace(index: number, step: -1 | 1) {
+  namingArea.value = {}
   const list = draft.value.places
   const target = index + step
   if (target < 0 || target >= list.length) return
@@ -219,6 +280,45 @@ function onSheet(event: Event) {
   message.value = ''
 }
 
+function onPortrait(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const character = current.value
+  if (!file || !character) return
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    fail('卡片图片只支持 png、jpg、webp')
+    return
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    fail('卡片图片不能超过 8MB')
+    return
+  }
+  cropping.value = { id: character.id, file }
+  message.value = ''
+}
+
+function applyPortrait(file: File) {
+  const id = cropping.value?.id
+  cropping.value = null
+  if (!id) return
+  const previous = portraitChanges.value[id]
+  if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
+  portraitChanges.value = {
+    ...portraitChanges.value,
+    [id]: { kind: 'file', file, preview: URL.createObjectURL(file) },
+  }
+}
+
+function clearPortrait() {
+  const character = current.value
+  if (!character) return
+  const previous = portraitChanges.value[character.id]
+  if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
+  if (!character.portrait && !previous) return
+  portraitChanges.value = { ...portraitChanges.value, [character.id]: { kind: 'clear' } }
+}
+
 function clearSheet() {
   const character = current.value
   if (!character) return
@@ -249,11 +349,42 @@ async function saveMap() {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ data: await fileToBase64(change.file) }),
   })
-  const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; map?: string } | null
-  if (!response.ok || !payload?.ok || !payload.map) throw new Error(payload?.error || '地图保存失败')
+  const payload = (await response.json().catch(() => null)) as {
+    ok?: boolean
+    error?: string
+    map?: string
+  } | null
+  if (!response.ok || !payload?.ok || !payload.map)
+    throw new Error(payload?.error || '地图保存失败')
   draft.value.map = payload.map
   URL.revokeObjectURL(change.preview)
   mapChange.value = null
+}
+
+async function savePortraits() {
+  for (const [id, change] of Object.entries(portraitChanges.value)) {
+    const character = draft.value.characters.find((item) => item.id === id)
+    if (!character) continue
+    const response = await fetch('/__config/world-portrait', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(
+        change.kind === 'clear'
+          ? { id, remove: true }
+          : { id, data: await fileToBase64(change.file) },
+      ),
+    })
+    const payload = (await response.json().catch(() => null)) as {
+      ok?: boolean
+      error?: string
+      portrait?: string
+    } | null
+    if (!response.ok || !payload?.ok) throw new Error(payload?.error || '卡片图片保存失败')
+    if (change.kind === 'clear') delete character.portrait
+    else if (payload.portrait) character.portrait = payload.portrait
+    if (change.kind === 'file') URL.revokeObjectURL(change.preview)
+  }
+  portraitChanges.value = {}
 }
 
 async function saveSheets() {
@@ -269,7 +400,11 @@ async function saveSheets() {
           : { id, data: await fileToBase64(change.file) },
       ),
     })
-    const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; sheet?: string } | null
+    const payload = (await response.json().catch(() => null)) as {
+      ok?: boolean
+      error?: string
+      sheet?: string
+    } | null
     if (!response.ok || !payload?.ok) throw new Error(payload?.error || '角色视图保存失败')
     if (change.kind === 'clear') delete character.sheet
     else if (payload.sheet) character.sheet = payload.sheet
@@ -329,6 +464,9 @@ onUnmounted(() => {
   for (const change of Object.values(sheetChanges.value)) {
     if (change.kind === 'file') URL.revokeObjectURL(change.preview)
   }
+  for (const change of Object.values(portraitChanges.value)) {
+    if (change.kind === 'file') URL.revokeObjectURL(change.preview)
+  }
   if (mapChange.value) URL.revokeObjectURL(mapChange.value.preview)
 })
 
@@ -336,6 +474,7 @@ async function save() {
   saving.value = true
   message.value = ''
   try {
+    await savePortraits()
     await saveSheets()
     await saveMap()
     rememberPlace()
@@ -344,7 +483,10 @@ async function save() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(draft.value),
     })
-    const payload = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+    const payload = (await response.json().catch(() => null)) as {
+      ok?: boolean
+      error?: string
+    } | null
     if (!response.ok || !payload?.ok) {
       if (!unloading) sessionStorage.removeItem(placeKey)
       messageOk.value = false
@@ -359,7 +501,8 @@ async function save() {
   } catch (error) {
     if (!unloading) sessionStorage.removeItem(placeKey)
     messageOk.value = false
-    message.value = error instanceof Error ? error.message : '保存失败。请用本地 npm run dev 打开这个页面。'
+    message.value =
+      error instanceof Error ? error.message : '保存失败。请用本地 npm run dev 打开这个页面。'
   } finally {
     saving.value = false
   }
@@ -375,43 +518,75 @@ async function save() {
     </p>
 
     <div class="tabs" role="tablist" aria-label="编辑内容">
-      <button type="button" role="tab" :aria-selected="tab === 'profile'" :class="{ active: tab === 'profile' }" @click="tab = 'profile'">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'profile'"
+        :class="{ active: tab === 'profile' }"
+        @click="tab = 'profile'"
+      >
         角色详情
       </button>
-      <button type="button" role="tab" :aria-selected="tab === 'graph'" :class="{ active: tab === 'graph' }" @click="tab = 'graph'">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'graph'"
+        :class="{ active: tab === 'graph' }"
+        @click="tab = 'graph'"
+      >
         关系图
       </button>
-      <button type="button" role="tab" :aria-selected="tab === 'map'" :class="{ active: tab === 'map' }" @click="tab = 'map'">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'map'"
+        :class="{ active: tab === 'map' }"
+        @click="tab = 'map'"
+      >
         地图
       </button>
     </div>
 
     <div v-if="tab === 'profile'" class="workspace">
       <div class="roster-column">
-      <button type="button" class="text-btn add-character" @click="startAdd">新增角色</button>
-      <p class="hint muted roster-hint">上移、下移会改变世界观里同一分组的先后。</p>
-      <nav class="roster" aria-label="角色">
-        <div
-          v-for="(character, index) in draft.characters"
-          :key="character.id"
-          class="roster-row"
-          :class="{ active: character.id === selectedId }"
-        >
-          <button
-            type="button"
-            class="roster-name"
-            :aria-current="character.id === selectedId ? 'true' : undefined"
-            @click="selectedId = character.id"
+        <button type="button" class="text-btn add-character" @click="startAdd">新增角色</button>
+        <p class="hint muted roster-hint">上移、下移会改变世界观里同一分组的先后。</p>
+        <nav class="roster" aria-label="角色">
+          <div
+            v-for="(character, index) in draft.characters"
+            :key="character.id"
+            class="roster-row"
+            :class="{ active: character.id === selectedId }"
           >
-            <span>{{ character.name }}</span>
-            <span class="roster-group muted">{{ character.group }}</span>
-          </button>
-          <span v-if="character.id === selectedId" class="nudge">
-            <button type="button" class="text-btn" :disabled="index === 0" @click="moveCharacter(-1)">上移</button>
-            <button type="button" class="text-btn" :disabled="index === draft.characters.length - 1" @click="moveCharacter(1)">下移</button>
-          </span>
-        </div>
-      </nav>
+            <button
+              type="button"
+              class="roster-name"
+              :aria-current="character.id === selectedId ? 'true' : undefined"
+              @click="selectedId = character.id"
+            >
+              <span>{{ character.name }}</span>
+              <span class="roster-group muted">{{ character.group }}</span>
+            </button>
+            <span v-if="character.id === selectedId" class="nudge">
+              <button
+                type="button"
+                class="text-btn"
+                :disabled="index === 0"
+                @click="moveCharacter(-1)"
+              >
+                上移
+              </button>
+              <button
+                type="button"
+                class="text-btn"
+                :disabled="index === draft.characters.length - 1"
+                @click="moveCharacter(1)"
+              >
+                下移
+              </button>
+            </span>
+          </div>
+        </nav>
       </div>
 
       <form v-if="adding" class="form" @submit.prevent="createCharacter">
@@ -419,7 +594,14 @@ async function save() {
         <p class="hint muted">编号用小写英文，例如 asuka。保存之后不能再改。</p>
         <label>
           编号
-          <input v-model="newId" type="text" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="小写英文" />
+          <input
+            v-model="newId"
+            type="text"
+            maxlength="40"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="小写英文"
+          />
         </label>
         <label>
           名字
@@ -461,8 +643,25 @@ async function save() {
 
         <section class="block">
           <div class="block-head">
+            <h2>角色卡片</h2>
+            <button v-if="portraitPreview" type="button" class="text-btn" @click="clearPortrait">
+              移除
+            </button>
+          </div>
+          <p class="hint muted">世界观页的卡片图片。没有时显示「待补充」。选图后可以放大并剪裁。</p>
+          <img v-if="portraitPreview" class="portrait-preview" :src="portraitPreview" alt="" />
+          <label class="file">
+            {{ portraitPreview ? '更换图片' : '选择图片' }}
+            <input type="file" accept="image/png,image/jpeg,image/webp" @change="onPortrait" />
+          </label>
+        </section>
+
+        <section class="block">
+          <div class="block-head">
             <h2>角色视图</h2>
-            <button v-if="sheetPreview" type="button" class="text-btn" @click="clearSheet">移除</button>
+            <button v-if="sheetPreview" type="button" class="text-btn" @click="clearSheet">
+              移除
+            </button>
           </div>
           <p class="hint muted">三视图。选一张图片，保存后出现在角色详情顶部。</p>
           <img v-if="sheetPreview" class="sheet-preview" :src="sheetPreview" alt="" />
@@ -479,12 +678,28 @@ async function save() {
         <section v-for="section in sections" :key="section.key" class="block">
           <div class="block-head">
             <h2>{{ section.title }}</h2>
-            <button type="button" class="text-btn" @click="addField(current[section.key])">添加一项</button>
+            <button type="button" class="text-btn" @click="addField(current[section.key])">
+              添加一项
+            </button>
           </div>
           <div v-for="(field, index) in current[section.key]" :key="index" class="field-row">
-            <input v-model="field.label" type="text" maxlength="20" placeholder="名称" aria-label="名称" />
-            <input v-model="field.value" type="text" maxlength="500" placeholder="内容，留空表示档案未写" aria-label="内容" />
-            <button type="button" class="text-btn" @click="current[section.key].splice(index, 1)">删除</button>
+            <input
+              v-model="field.label"
+              type="text"
+              maxlength="20"
+              placeholder="名称"
+              aria-label="名称"
+            />
+            <input
+              v-model="field.value"
+              type="text"
+              maxlength="500"
+              placeholder="内容，留空表示档案未写"
+              aria-label="内容"
+            />
+            <button type="button" class="text-btn" @click="current[section.key].splice(index, 1)">
+              删除
+            </button>
           </div>
         </section>
 
@@ -500,8 +715,16 @@ async function save() {
                 {{ person.name }}
               </option>
             </select>
-            <input v-model="rel.text" type="text" maxlength="200" placeholder="一句话说明" aria-label="关系说明" />
-            <button type="button" class="text-btn" @click="current.relations.splice(index, 1)">删除</button>
+            <input
+              v-model="rel.text"
+              type="text"
+              maxlength="200"
+              placeholder="一句话说明"
+              aria-label="关系说明"
+            />
+            <button type="button" class="text-btn" @click="current.relations.splice(index, 1)">
+              删除
+            </button>
           </div>
         </section>
       </form>
@@ -515,18 +738,30 @@ async function save() {
       <p class="hint muted">从谁指向谁。勾上「双向」后两端都有箭头。文字写在箭头上。</p>
       <div v-for="(edge, index) in draft.relations" :key="index" class="edge-row">
         <select v-model="edge.from" aria-label="起点">
-          <option v-for="person in draft.characters" :key="person.id" :value="person.id">{{ person.name }}</option>
+          <option v-for="person in draft.characters" :key="person.id" :value="person.id">
+            {{ person.name }}
+          </option>
         </select>
         <span class="arrow muted" aria-hidden="true">→</span>
         <select v-model="edge.to" aria-label="终点">
-          <option v-for="person in draft.characters" :key="person.id" :value="person.id">{{ person.name }}</option>
+          <option v-for="person in draft.characters" :key="person.id" :value="person.id">
+            {{ person.name }}
+          </option>
         </select>
-        <input v-model="edge.label" type="text" maxlength="20" placeholder="箭头上的字" aria-label="箭头文字" />
+        <input
+          v-model="edge.label"
+          type="text"
+          maxlength="20"
+          placeholder="箭头上的字"
+          aria-label="箭头文字"
+        />
         <label class="mutual">
           <input v-model="edge.mutual" type="checkbox" />
           双向
         </label>
-        <button type="button" class="text-btn" @click="draft.relations.splice(index, 1)">删除</button>
+        <button type="button" class="text-btn" @click="draft.relations.splice(index, 1)">
+          删除
+        </button>
       </div>
     </section>
 
@@ -543,21 +778,71 @@ async function save() {
         <h2>地点</h2>
         <button type="button" class="text-btn" @click="addPlace">新增地点</button>
       </div>
-      <p class="hint muted">同一区域里，上面的地点排在前面。说明可以留空。</p>
+      <p class="hint muted">同一区域里，上面的地点排在前面。区域可以选已有的，也可以写一个新的。说明可以留空。</p>
       <div v-for="(place, index) in draft.places" :key="index" class="place-row">
-        <input v-model="place.name" type="text" maxlength="40" placeholder="名字" aria-label="地点名字" />
-        <select v-model="place.area" aria-label="区域">
-          <option value="东京">东京</option>
-          <option value="冲绳">冲绳</option>
-        </select>
-        <input v-model="place.note" type="text" maxlength="200" placeholder="说明" aria-label="地点说明" />
+        <input
+          v-model="place.name"
+          type="text"
+          maxlength="40"
+          placeholder="名字"
+          aria-label="地点名字"
+        />
+        <div class="place-area-field">
+          <select
+            :value="namingArea[index] ? '__new__' : place.area"
+            aria-label="区域"
+            @change="onAreaPick(index, $event)"
+          >
+            <option v-for="area in areaNames" :key="area" :value="area">{{ area }}</option>
+            <option value="__new__">新区域</option>
+          </select>
+          <input
+            v-if="namingArea[index]"
+            v-model="place.area"
+            :data-new-area="index"
+            type="text"
+            maxlength="20"
+            placeholder="区域名称"
+            aria-label="新区域名称"
+            @blur="finishArea(index)"
+            @keydown.enter.prevent="finishArea(index)"
+          />
+        </div>
+        <input
+          v-model="place.note"
+          type="text"
+          maxlength="200"
+          placeholder="说明"
+          aria-label="地点说明"
+        />
         <span class="place-actions">
-          <button type="button" class="text-btn" :disabled="index === 0" @click="movePlace(index, -1)">上移</button>
-          <button type="button" class="text-btn" :disabled="index === draft.places.length - 1" @click="movePlace(index, 1)">下移</button>
-          <button type="button" class="text-btn" @click="draft.places.splice(index, 1)">删除</button>
+          <button
+            type="button"
+            class="text-btn"
+            :disabled="index === 0"
+            @click="movePlace(index, -1)"
+          >
+            上移
+          </button>
+          <button
+            type="button"
+            class="text-btn"
+            :disabled="index === draft.places.length - 1"
+            @click="movePlace(index, 1)"
+          >
+            下移
+          </button>
+          <button type="button" class="text-btn" @click="removePlace(index)">删除</button>
         </span>
       </div>
     </section>
+
+    <PortraitCrop
+      v-if="cropping"
+      :file="cropping.file"
+      @cancel="cropping = null"
+      @confirm="applyPortrait"
+    />
 
     <div class="savebar">
       <p class="status" :class="{ ok: messageOk }" role="status">{{ message }}</p>
@@ -762,9 +1047,21 @@ textarea {
   margin-top: 22px;
 }
 
+.place-area-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.place-area-field select,
+.place-area-field input {
+  width: 100%;
+}
+
 .place-row {
   display: grid;
-  grid-template-columns: minmax(8em, 1fr) 6.5em minmax(0, 2fr) auto;
+  grid-template-columns: minmax(8em, 1fr) 7.5em minmax(0, 2fr) auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -778,6 +1075,16 @@ textarea {
 .place-actions button:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.portrait-preview {
+  display: block;
+  width: 120px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--color-frame);
 }
 
 .sheet-preview {

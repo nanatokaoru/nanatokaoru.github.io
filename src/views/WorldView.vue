@@ -88,12 +88,16 @@ const characterGroups = computed(() => {
   }))
 })
 
-const placeGroups = computed(() =>
-  (['东京', '冲绳'] as const).map((area) => ({
+const placeGroups = computed(() => {
+  const order: string[] = []
+  for (const place of WORLD_PLACES) {
+    if (place.area && !order.includes(place.area)) order.push(place.area)
+  }
+  return order.map((area) => ({
     area,
-    items: WORLD_PLACES.filter((p) => p.area === area),
-  })),
-)
+    items: WORLD_PLACES.filter((place) => place.area === area),
+  }))
+})
 
 function nodeClass(node: WorldNode) {
   return { 'is-selected': selected.value === node.id }
@@ -127,7 +131,7 @@ function nodeClass(node: WorldNode) {
           height="576"
           loading="lazy"
         />
-        <figcaption class="muted">示意地图，只标注东京与冲绳。下面按区域列出地点。</figcaption>
+        <figcaption class="muted">示意地图。下面按区域列出地点。</figcaption>
       </figure>
       <div class="place-groups">
         <div v-for="group in placeGroups" :key="group.area" class="place-group">
@@ -172,8 +176,11 @@ function nodeClass(node: WorldNode) {
             @click="openCharacter(c.id)"
           >
             <div class="portrait">
-              <span class="portrait-initial display-title">{{ c.name.slice(0, 1) }}</span>
-              <span class="portrait-note muted">待补充</span>
+              <img v-if="c.portrait" :src="c.portrait" :alt="c.name" />
+              <template v-else>
+                <span class="portrait-initial display-title">{{ c.name.slice(0, 1) }}</span>
+                <span class="portrait-note muted">待补充</span>
+              </template>
             </div>
             <div class="character-text">
               <span class="character-name display-title">{{ c.name }}</span>
@@ -349,7 +356,7 @@ function nodeClass(node: WorldNode) {
 
 .place-groups {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 24px;
 }
 
@@ -397,6 +404,10 @@ function nodeClass(node: WorldNode) {
 }
 
 .character {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: 100%;
   overflow: hidden;
   width: 100%;
   padding: 0;
@@ -422,13 +433,25 @@ function nodeClass(node: WorldNode) {
 }
 
 .portrait {
+  position: relative;
+  flex: none;
+  width: 100%;
   aspect-ratio: 3 / 4;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  overflow: hidden;
   background: var(--color-frame);
+}
+
+.portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .portrait-initial {
@@ -451,6 +474,7 @@ function nodeClass(node: WorldNode) {
 }
 
 .character-line {
+  min-height: 3em;
   font-size: 13px;
   line-height: 1.5;
 }

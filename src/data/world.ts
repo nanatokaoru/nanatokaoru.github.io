@@ -19,6 +19,8 @@ export interface WorldCharacter {
   line: string
   /** 三视图地址，例如 /characters/nana.png。没有就不显示。 */
   sheet?: string
+  /** 角色卡片图片，例如 /characters/nana-card.jpg。没有就显示「待补充」。 */
+  portrait?: string
   basics: ProfileField[]
   personality: ProfileField[]
   background: string
@@ -29,7 +31,7 @@ export interface WorldCharacter {
 
 export interface WorldPlace {
   name: string
-  area: '东京' | '冲绳'
+  area: string
   note: string
 }
 
@@ -79,11 +81,13 @@ export const WORLD_NODES: WorldNode[] = [
 export let WORLD_RELATIONS = cast.relations as WorldRelation[]
 
 // 编辑页保存会改写这份 JSON。在这里接住更新，避免整页刷新把正在编辑的位置清掉。
-const hot = (import.meta as ImportMeta & {
-  hot?: {
-    accept: (dep: string, cb: (mod: { default?: typeof cast } | undefined) => void) => void
+const hot = (
+  import.meta as ImportMeta & {
+    hot?: {
+      accept: (dep: string, cb: (mod: { default?: typeof cast } | undefined) => void) => void
+    }
   }
-}).hot
+).hot
 if (hot) {
   hot.accept('./world-cast.json', (mod) => {
     const next = mod?.default

@@ -6,6 +6,7 @@
       "group": "学生",
       "line": "17岁 · 樱沟高中二年级A班 · 学生会副会长",
       "sheet": "/characters/nana.png",
+      "portrait": "/characters/nana-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -107,6 +108,8 @@
       "name": "杉村薰",
       "group": "学生",
       "line": "17岁 · 樱沟高中二年级F班",
+      "sheet": "/characters/kaoru.png",
+      "portrait": "/characters/kaoru-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -217,6 +220,7 @@
       "group": "学生",
       "line": "17岁 · 白鸟女子学院高等部二年级 · 田径部",
       "sheet": "/characters/ryoko.png",
+      "portrait": "/characters/ryoko-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -302,6 +306,8 @@
       "name": "睦月由香里",
       "group": "学生",
       "line": "樱沟高中二年级 · 学生会会计",
+      "sheet": "/characters/yukari.png",
+      "portrait": "/characters/yukari-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -372,6 +378,7 @@
       "group": "其他",
       "line": "性玩具商店「Fans·Love」店长；更科修太郎的SM伙伴",
       "sheet": "/characters/jumanzi.png",
+      "portrait": "/characters/jumanzi-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -704,10 +711,70 @@
       ]
     },
     {
+      "id": "ai",
+      "name": "上原爱",
+      "group": "其他",
+      "line": "原AV女优，更科曾经的SM伙伴",
+      "sheet": "/characters/ai.png",
+      "portrait": "/characters/ai-card.jpg",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "上原爱"
+        },
+        {
+          "label": "年龄",
+          "value": "档案未写"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "冲绳人，原AV女优，更科修太郎曾经的SM伙伴。曾和橘満子竞争更科修太郎正妻之位。现已重操旧业，正在寻找一名S，目标是薰。现已结婚，有一个6岁孩子，孩子已上小学。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
       "id": "miyu",
       "name": "川上未祐",
       "group": "其他",
       "line": "28岁 · 樱沟高中教师",
+      "sheet": "/characters/miyu.png",
+      "portrait": "/characters/miyu-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -1555,62 +1622,6 @@
           "text": "男友"
         }
       ]
-    },
-    {
-      "id": "ai",
-      "name": "上原爱",
-      "group": "其他",
-      "line": "原AV女优，更科曾经的SM伙伴",
-      "basics": [
-        {
-          "label": "全名",
-          "value": "上原爱"
-        },
-        {
-          "label": "年龄",
-          "value": "档案未写"
-        },
-        {
-          "label": "身高",
-          "value": "档案未写"
-        },
-        {
-          "label": "体重",
-          "value": "档案未写"
-        },
-        {
-          "label": "三围",
-          "value": "档案未写"
-        },
-        {
-          "label": "外貌",
-          "value": "档案未写"
-        },
-        {
-          "label": "身份",
-          "value": "档案未写"
-        }
-      ],
-      "personality": [
-        {
-          "label": "性格特质",
-          "value": "档案未写"
-        }
-      ],
-      "background": "冲绳人，原AV女优，更科修太郎曾经的SM伙伴。曾和橘満子竞争更科修太郎正妻之位。现已重操旧业，正在寻找一名S，目标是薰。现已结婚，有一个6岁孩子，孩子已上小学。",
-      "motives": [
-        {
-          "label": "动机与目标",
-          "value": "档案未写"
-        }
-      ],
-      "abilities": [
-        {
-          "label": "能力与弱点",
-          "value": "档案未写"
-        }
-      ],
-      "relations": []
     }
   ],
   "relations": [
@@ -1739,7 +1750,7 @@
       "note": "由香里的家"
     },
     {
-      "name": "神社",
+      "name": "东京神社",
       "area": "东京",
       "note": "新年参拜的地方"
     },
@@ -1767,6 +1778,31 @@
       "name": "国际大道饰品店",
       "area": "冲绳",
       "note": "杉村和香经营的旅游饰品店"
+    },
+    {
+      "name": "乡间别墅",
+      "area": "水户",
+      "note": "更科修太郎的乡下别墅，他父亲留给他的"
+    },
+    {
+      "name": "水户站",
+      "area": "水户",
+      "note": "水户高铁站"
+    },
+    {
+      "name": "东京站",
+      "area": "东京",
+      "note": "东京高铁站"
+    },
+    {
+      "name": "会展中心",
+      "area": "冲绳",
+      "note": "波部举办SM展览会的地方"
+    },
+    {
+      "name": "水户神社",
+      "area": "水户",
+      "note": ""
     }
   ],
   "map": "/world-map.jpg"
