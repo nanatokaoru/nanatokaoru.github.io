@@ -162,7 +162,7 @@
           "value": "成绩垫底，又背着「恶心村」这个绰号，和班上的优等生落差很大"
         }
       ],
-      "background": "樱沟高中二年级F班，成绩最差，绰号「恶心村」。很容易紧张，却擅长裁缝和料理。",
+      "background": "樱沟高中二年级F班，成绩最差，绰号「恶心村」。很容易紧张，却擅长裁缝和料理。父亲早逝，由母亲一人抚养长大",
       "motives": [
         {
           "label": "动机与目标",
@@ -269,7 +269,7 @@
           "value": "档案未写"
         }
       ],
-      "background": "白鸟女子学院高等部二年级。田径部主攻七项全能，以前跑输过奈奈。",
+      "background": "白鸟女子学院高等部二年级。田径队副队长，田径部主攻七项全能，以前跑输过奈奈。以前和田径队其他队员关系处的不是很好，从开始“放松”之后变得圆滑些，待人也和善许多",
       "motives": [
         {
           "label": "核心动机",
@@ -315,7 +315,7 @@
         },
         {
           "label": "年龄",
-          "value": "档案未写年龄，樱沟高中二年级"
+          "value": "17岁"
         },
         {
           "label": "身高",
@@ -435,6 +435,8 @@
       "name": "矢神浩史",
       "group": "学生",
       "line": "樱沟高中二年级 · 学生会会长",
+      "sheet": "/characters/hiroshi.png",
+      "portrait": "/characters/hiroshi-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -442,7 +444,7 @@
         },
         {
           "label": "年龄",
-          "value": "档案未写年龄，樱沟高中二年级"
+          "value": "17岁"
         },
         {
           "label": "身高",
@@ -516,6 +518,8 @@
       "name": "矢神喜久子",
       "group": "学生",
       "line": "樱沟高中三年级 · 前学生会长",
+      "sheet": "/characters/kikuko.png",
+      "portrait": "/characters/kikuko-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -523,7 +527,7 @@
         },
         {
           "label": "年龄",
-          "value": "档案未写年龄，樱沟高中三年级"
+          "value": "19岁"
         },
         {
           "label": "身高",
@@ -600,7 +604,7 @@
         },
         {
           "label": "年龄",
-          "value": "档案未写年龄，樱沟高中二年级"
+          "value": "17岁"
         },
         {
           "label": "身高",
@@ -661,7 +665,7 @@
         },
         {
           "label": "年龄",
-          "value": "档案未写年龄，樱沟高中二年级"
+          "value": "17岁"
         },
         {
           "label": "身高",
@@ -832,75 +836,12 @@
       ]
     },
     {
-      "id": "kiyohiko",
-      "name": "矢神清彦",
-      "group": "其他",
-      "line": "东京大学学生",
-      "basics": [
-        {
-          "label": "全名",
-          "value": "矢神清彦（Kiyohiko Yagami）"
-        },
-        {
-          "label": "年龄",
-          "value": "档案未写"
-        },
-        {
-          "label": "身高",
-          "value": "档案未写"
-        },
-        {
-          "label": "体重",
-          "value": "档案未写"
-        },
-        {
-          "label": "三围",
-          "value": "档案未写"
-        },
-        {
-          "label": "外貌",
-          "value": "档案未写"
-        },
-        {
-          "label": "身份",
-          "value": "东京大学学生"
-        }
-      ],
-      "personality": [
-        {
-          "label": "性格特质",
-          "value": "档案未写"
-        }
-      ],
-      "background": "东京大学学生，矢神浩史的堂哥，和浩史、喜久子同属矢神家。",
-      "motives": [
-        {
-          "label": "动机与目标",
-          "value": "档案未写"
-        }
-      ],
-      "abilities": [
-        {
-          "label": "能力与弱点",
-          "value": "档案未写"
-        }
-      ],
-      "relations": [
-        {
-          "targetId": "hiroshi",
-          "text": "堂弟"
-        },
-        {
-          "targetId": "kikuko",
-          "text": "堂亲"
-        }
-      ]
-    },
-    {
       "id": "shinobu",
       "name": "千草忍",
       "group": "家人",
       "line": "奈奈的母亲 · 特考组警察",
+      "sheet": "/characters/shinobu.png",
+      "portrait": "/characters/shinobu-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -974,6 +915,8 @@
       "name": "奈奈的爸爸",
       "group": "家人",
       "line": "父母已离异",
+      "sheet": "/characters/nanafather.png",
+      "portrait": "/characters/nanafather-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -1039,6 +982,8 @@
       "name": "杉村和香",
       "group": "家人",
       "line": "薰的母亲 · 在冲绳经营饰品店",
+      "sheet": "/characters/waka.png",
+      "portrait": "/characters/waka-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -1278,6 +1223,8 @@
       "name": "杉村明日香",
       "group": "家人",
       "line": "薰的堂妹",
+      "sheet": "/characters/asuka.png",
+      "portrait": "/characters/asuka-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -1285,7 +1232,7 @@
         },
         {
           "label": "年龄",
-          "value": "档案未写"
+          "value": "15岁"
         },
         {
           "label": "身高",
@@ -1343,6 +1290,8 @@
       "name": "京子",
       "group": "其他",
       "line": "点助店里的职员；冲绳人；曾为暴走族；被称为「血腥的凶子」",
+      "sheet": "/characters/jingzi.png",
+      "portrait": "/characters/jingzi-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -1455,6 +1404,8 @@
       "name": "点助",
       "group": "其他",
       "line": "SM道具手工师傅",
+      "sheet": "/characters/dianzhu.png",
+      "portrait": "/characters/dianzhu-card.jpg",
       "basics": [
         {
           "label": "全名",
@@ -1505,6 +1456,73 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "kiyohiko",
+      "name": "矢神清彦",
+      "group": "其他",
+      "line": "东京大学学生",
+      "sheet": "/characters/kiyohiko.png",
+      "portrait": "/characters/kiyohiko-card.jpg",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "矢神清彦（Kiyohiko Yagami）"
+        },
+        {
+          "label": "年龄",
+          "value": "23岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "东京大学学生"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "东京大学学生，矢神浩史的堂哥，和浩史、喜久子同属矢神家。",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": [
+        {
+          "targetId": "hiroshi",
+          "text": "堂弟"
+        },
+        {
+          "targetId": "kikuko",
+          "text": "堂亲"
+        }
+      ]
     },
     {
       "id": "bobu",
@@ -1622,6 +1640,176 @@
           "text": "男友"
         }
       ]
+    },
+    {
+      "id": "yao",
+      "name": "结城遥",
+      "group": "学生",
+      "line": "白鸟女子学院高等部二年级，田径队队长",
+      "sheet": "/characters/yao.png",
+      "portrait": "/characters/yao-card.jpg",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "遥"
+        },
+        {
+          "label": "年龄",
+          "value": "17岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "yueye",
+      "name": "月野同学",
+      "group": "学生",
+      "line": "白鸟女子学院高等部二年级，田径队队员",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "月野"
+        },
+        {
+          "label": "年龄",
+          "value": "17岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "shenyuan",
+      "name": "榊原同学",
+      "group": "学生",
+      "line": "白鸟女子学院高等部一年级，田径队队员，凉子的学妹",
+      "basics": [
+        {
+          "label": "全名",
+          "value": "榊原同学"
+        },
+        {
+          "label": "年龄",
+          "value": "16岁"
+        },
+        {
+          "label": "身高",
+          "value": "档案未写"
+        },
+        {
+          "label": "体重",
+          "value": "档案未写"
+        },
+        {
+          "label": "三围",
+          "value": "档案未写"
+        },
+        {
+          "label": "外貌",
+          "value": "档案未写"
+        },
+        {
+          "label": "身份",
+          "value": "档案未写"
+        }
+      ],
+      "personality": [
+        {
+          "label": "性格特质",
+          "value": "档案未写"
+        }
+      ],
+      "background": "",
+      "motives": [
+        {
+          "label": "动机与目标",
+          "value": "档案未写"
+        }
+      ],
+      "abilities": [
+        {
+          "label": "能力与弱点",
+          "value": "档案未写"
+        }
+      ],
+      "relations": []
     }
   ],
   "relations": [
