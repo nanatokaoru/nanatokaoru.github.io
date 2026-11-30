@@ -1,5 +1,6 @@
 import type {
   CharacterRelation,
+  CharacterSheet,
   ProfileField,
   WorldCharacter,
   WorldPlace,
@@ -11,22 +12,74 @@ export interface WorldCastFile {
   relations: WorldRelation[]
   places: WorldPlace[]
   map: string
+  groups: string[]
 }
 
-const GROUPS = new Set(['学生', '家人', '其他'])
+const DEFAULT_GROUPS = ['学生', '家人', '其他']
 const MAX_SHEET_BYTES = 8 * 1024 * 1024
 
-function sheetOf(value: unknown, id: string): { sheet: string } | Record<string, never> {
-  if (value == null || value === '') return {}
-  const sheet = text(value, `${id} 的角色视图`, 80)
+function sheetSrcOk(src: string, id: string): boolean {
   if (
-    sheet !== `/characters/${id}.png` &&
-    sheet !== `/characters/${id}.jpg` &&
-    sheet !== `/characters/${id}.webp`
+    src === `/characters/${id}.png` ||
+    src === `/characters/${id}.jpg` ||
+    src === `/characters/${id}.webp`
   ) {
-    throw new Error(`${id} 的角色视图路径无效`)
+    return true
   }
-  return { sheet }
+  return (
+    new RegExp(`^/characters/${id}-sheet-\\d+\\.(png|jpg|webp)$`).test(src)
+  )
+}
+
+function sheetsOf(
+  row: { sheets?: unknown; sheet?: unknown },
+  id: string,
+): { sheets: CharacterSheet[] } | Record<string, never> {
+  const rawSheets = row.sheets
+  if (Array.isArray(rawSheets) && rawSheets.length > 0) {
+    if (rawSheets.length > 20) throw new Error(`${id} 的角色视图太多了`)
+    const seen = new Set<string>()
+    const sheets = rawSheets.map((item, index) => {
+      if (!item || typeof item !== 'object') throw new Error(`${id} 的第 ${index + 1} 套视图格式不对`)
+      const entry = item as CharacterSheet
+      const label = text(entry.label ?? '', `${id} 的第 ${index + 1} 套视图名称`, 20)
+      const src = text(entry.src, `${id} 的第 ${index + 1} 套视图路径`, 80)
+      if (!sheetSrcOk(src, id)) throw new Error(`${id} 的角色视图路径无效`)
+      if (seen.has(src)) throw new Error(`${id} 的角色视图路径重复了`)
+      seen.add(src)
+      return { label, src }
+    })
+    return { sheets }
+  }
+
+  if (row.sheet == null || row.sheet === '') return {}
+  const src = text(row.sheet, `${id} 的角色视图`, 80)
+  if (!sheetSrcOk(src, id)) throw new Error(`${id} 的角色视图路径无效`)
+  return { sheets: [{ label: '三视图', src }] }
+}
+
+function groupsOf(value: unknown, characters: WorldCharacter[]): string[] {
+  if (value == null) {
+    const groups = [...DEFAULT_GROUPS]
+    for (const character of characters) {
+      if (character.group && !groups.includes(character.group)) groups.push(character.group)
+    }
+    return groups
+  }
+  if (!Array.isArray(value) || value.length < 1 || value.length > 40) throw new Error('分组列表无效')
+  const groups: string[] = []
+  for (let i = 0; i < value.length; i++) {
+    const name = text(value[i], `第 ${i + 1} 个分组`, 20)
+    if (!name) throw new Error('有一个分组没有名字')
+    if (groups.includes(name)) throw new Error(`分组「${name}」重复了`)
+    groups.push(name)
+  }
+  for (const character of characters) {
+    if (!groups.includes(character.group)) {
+      throw new Error(`${character.name} 的分组无效`)
+    }
+  }
+  return groups
 }
 
 function portraitOf(value: unknown, id: string): { portrait: string } | Record<string, never> {
@@ -136,6 +189,7 @@ export function normalizeWorldCast(input: unknown): WorldCastFile {
     relations?: unknown
     places?: unknown
     map?: unknown
+    groups?: unknown
   }
   if (
     !Array.isArray(body.characters) ||
@@ -148,21 +202,21 @@ export function normalizeWorldCast(input: unknown): WorldCastFile {
   const ids = new Set<string>()
   const characters = body.characters.map((item, index) => {
     if (!item || typeof item !== 'object') throw new Error(`第 ${index + 1} 个角色格式不对`)
-    const row = item as WorldCharacter
+    const row = item as WorldCharacter & { sheet?: unknown }
     const id = text(row.id, `第 ${index + 1} 个角色的编号`, 40)
     if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error(`${id || '角色'} 的编号无效`)
     if (ids.has(id)) throw new Error(`编号 ${id} 重复了`)
     ids.add(id)
     const name = text(row.name, `${id} 的名字`, 40)
     if (!name) throw new Error(`${id} 没有名字`)
-    const group = text(row.group, `${name} 的分组`, 10)
-    if (!GROUPS.has(group)) throw new Error(`${name} 的分组无效`)
-    const character = {
+    const group = text(row.group, `${name} 的分组`, 20)
+    if (!group) throw new Error(`${name} 的分组无效`)
+    const character: WorldCharacter = {
       id,
       name,
-      group: group as WorldCharacter['group'],
+      group,
       line: text(row.line, `${name} 的一行介绍`, 80),
-      ...sheetOf(row.sheet, id),
+      ...sheetsOf(row, id),
       ...portraitOf(row.portrait, id),
       basics: fields(row.basics, `${name} 的基本信息`),
       personality: fields(row.personality, `${name} 的性格特质`),
@@ -178,6 +232,8 @@ export function normalizeWorldCast(input: unknown): WorldCastFile {
     ...character,
     relations: relationsOf(character.relations, character.name, ids),
   }))
+
+  const groups = groupsOf(body.groups, cast)
 
   if (!Array.isArray(body.relations) || body.relations.length > 80) throw new Error('关系图无效')
   const edges = new Set<string>()
@@ -200,7 +256,7 @@ export function normalizeWorldCast(input: unknown): WorldCastFile {
   const places = placesOf(body.places)
   const map = mapOf(body.map)
 
-  return { characters: cast, relations, places, map }
+  return { characters: cast, relations, places, map, groups }
 }
 
 function placesOf(value: unknown): WorldPlace[] {

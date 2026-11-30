@@ -53,10 +53,25 @@ describe('normalizeWorldCast', () => {
     expect(next.characters[0].relations).toHaveLength(2)
   })
 
-  it('keeps a turnaround that belongs to that character', () => {
+  it('migrates legacy sheet into sheets', () => {
     const next = structuredClone(cast)
     Object.assign(next.characters[0], { sheet: '/characters/nana.png' })
-    expect(normalizeWorldCast(next).characters[0]?.sheet).toBe('/characters/nana.png')
+    const saved = normalizeWorldCast(next)
+    expect(saved.characters[0]?.sheets).toEqual([{ label: '三视图', src: '/characters/nana.png' }])
+    expect(saved.characters[0]).not.toHaveProperty('sheet')
+  })
+
+  it('keeps an explicit groups order and rejects unknown group', () => {
+    const next = structuredClone(cast)
+    Object.assign(next, { groups: ['家人', '学生'] })
+    expect(normalizeWorldCast(next).groups).toEqual(['家人', '学生'])
+    next.characters[0].group = '白鸟'
+    expect(() => normalizeWorldCast(next)).toThrow(/分组/)
+  })
+
+  it('defaults groups when omitted', () => {
+    const saved = normalizeWorldCast(cast)
+    expect(saved.groups).toEqual(expect.arrayContaining(['学生', '家人', '其他']))
   })
 
   it('rejects a turnaround pointed at someone else', () => {

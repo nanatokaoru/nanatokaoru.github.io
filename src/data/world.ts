@@ -12,13 +12,18 @@ export interface CharacterRelation {
   text: string
 }
 
+export interface CharacterSheet {
+  label: string
+  src: string
+}
+
 export interface WorldCharacter {
   id: string
   name: string
-  group: '学生' | '家人' | '其他'
+  group: string
   line: string
-  /** 三视图地址，例如 /characters/nana.png。没有就不显示。 */
-  sheet?: string
+  /** 多套三视图，例如 /characters/nana-sheet-0.png。没有就不显示。 */
+  sheets?: CharacterSheet[]
   /** 角色卡片图片，例如 /characters/nana-card.jpg。没有就显示「待补充」。 */
   portrait?: string
   basics: ProfileField[]
@@ -59,6 +64,20 @@ export let WORLD_PLACES = cast.places as WorldPlace[]
 /** 示意地图，例如 /world-map.jpg。 */
 export let WORLD_MAP = cast.map as string
 
+const DEFAULT_GROUPS = ['学生', '家人', '其他']
+
+function groupsFromCast(data: typeof cast): string[] {
+  const listed = (data as { groups?: string[] }).groups
+  if (Array.isArray(listed) && listed.length > 0) return listed
+  const groups = [...DEFAULT_GROUPS]
+  for (const character of data.characters as WorldCharacter[]) {
+    if (character.group && !groups.includes(character.group)) groups.push(character.group)
+  }
+  return groups
+}
+
+export let WORLD_GROUPS = groupsFromCast(cast)
+
 // 坐标是示意用的画布位置（1000 × 640），调整布局时只改这里。
 export const WORLD_NODES: WorldNode[] = [
   { id: 'shinobu', label: '千草忍', x: 110, y: 120 },
@@ -96,5 +115,6 @@ if (hot) {
     WORLD_RELATIONS = next.relations as WorldRelation[]
     WORLD_PLACES = next.places as WorldPlace[]
     WORLD_MAP = next.map as string
+    WORLD_GROUPS = groupsFromCast(next)
   })
 }
