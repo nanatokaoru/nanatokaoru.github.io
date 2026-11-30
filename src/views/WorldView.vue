@@ -5,11 +5,11 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { layoutRelationEdges, type LayoutEdge } from '@/data/relationLayout'
 import {
   WORLD_CHARACTERS,
+  WORLD_GROUPS,
   WORLD_MAP,
   WORLD_NODES,
   WORLD_PLACES,
   WORLD_RELATIONS,
-  type WorldCharacter,
   type WorldNode,
 } from '@/data/world'
 
@@ -80,13 +80,12 @@ function closeCharacter() {
   void nextTick(() => target?.focus())
 }
 
-const characterGroups = computed(() => {
-  const order: WorldCharacter['group'][] = ['学生', '家人', '其他']
-  return order.map((group) => ({
+const characterGroups = computed(() =>
+  WORLD_GROUPS.map((group) => ({
     group,
     items: WORLD_CHARACTERS.filter((c) => c.group === group),
-  }))
-})
+  })).filter((g) => g.items.length > 0),
+)
 
 const placeGroups = computed(() => {
   const order: string[] = []
