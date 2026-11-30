@@ -22,12 +22,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Build the Vite app, then deploy dist. Uploading the repo root would publish
-  # the source index.html, which cannot run without the dev server.
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Build the Vite app into dist, then upload one Pages artifact.
+  # Keep upload and deploy in separate jobs so a re-run of deploy does not
+  # upload a second artifact named github-pages.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -53,6 +51,14 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
