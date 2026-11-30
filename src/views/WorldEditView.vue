@@ -9,6 +9,7 @@ import {
   WORLD_MAP,
   WORLD_PLACES,
   WORLD_RELATIONS,
+  type CharacterSheet,
   type ProfileField,
   type WorldCharacter,
 } from '@/data/world'
@@ -41,15 +42,18 @@ const message = ref('')
 const messageOk = ref(false)
 
 type ImageChange = { kind: 'file'; file: File; preview: string } | { kind: 'clear' }
+type SheetFilePending = { file: File; preview: string }
 
-const sheetChanges = ref<Record<string, ImageChange>>({})
+const sheetFilePending = ref<Record<string, Record<number, SheetFilePending>>>({})
+const sheetSrcRemoved = ref<Record<string, string[]>>({})
 const portraitChanges = ref<Record<string, ImageChange>>({})
 const cropping = ref<{ id: string; file: File } | null>(null)
 const mapChange = ref<{ file: File; preview: string } | null>(null)
 const dirty = computed(
   () =>
     mapChange.value !== null ||
-    Object.keys(sheetChanges.value).length > 0 ||
+    Object.values(sheetFilePending.value).some((rows) => Object.keys(rows).length > 0) ||
+    Object.values(sheetSrcRemoved.value).some((srcs) => srcs.length > 0) ||
     Object.keys(portraitChanges.value).length > 0 ||
     JSON.stringify(draft.value) !== saved.value,
 )
@@ -57,14 +61,6 @@ const mapPreview = computed(() => mapChange.value?.preview || draft.value.map)
 const current = computed(
   () => draft.value.characters.find((c) => c.id === selectedId.value) ?? null,
 )
-const sheetPreview = computed(() => {
-  const character = current.value
-  if (!character) return ''
-  const change = sheetChanges.value[character.id]
-  if (change?.kind === 'file') return change.preview
-  if (change?.kind === 'clear') return ''
-  return character.sheet || ''
-})
 const portraitPreview = computed(() => {
   const character = current.value
   if (!character) return ''
@@ -73,6 +69,109 @@ const portraitPreview = computed(() => {
   if (change?.kind === 'clear') return ''
   return character.portrait || ''
 })
+
+function sheetPreviewAt(index: number) {
+  const character = current.value
+  if (!character) return ''
+  const pending = sheetFilePending.value[character.id]?.[index]
+  if (pending) return pending.preview
+  return character.sheets?.[index]?.src || ''
+}
+
+function markSheetSrcRemoved(id: string, src: string) {
+  if (!src) return
+  const existing = sheetSrcRemoved.value[id] || []
+  if (existing.includes(src)) return
+  sheetSrcRemoved.value = { ...sheetSrcRemoved.value, [id]: [...existing, src] }
+}
+
+function setSheetPending(id: string, index: number, pending: SheetFilePending | null) {
+  const rows = { ...(sheetFilePending.value[id] || {}) }
+  const previous = rows[index]
+  if (previous) URL.revokeObjectURL(previous.preview)
+  if (pending) rows[index] = pending
+  else delete rows[index]
+  sheetFilePending.value = { ...sheetFilePending.value, [id]: rows }
+}
+
+function reindexSheetPending(id: string, from: number, to: number) {
+  const rows = { ...(sheetFilePending.value[id] || {}) }
+  const moving = rows[from]
+  delete rows[from]
+  if (from < to) {
+    for (let i = from; i < to; i++) {
+      if (rows[i + 1]) rows[i] = rows[i + 1]
+      else delete rows[i]
+    }
+  } else {
+    for (let i = from; i > to; i--) {
+      if (rows[i - 1]) rows[i] = rows[i - 1]
+      else delete rows[i]
+    }
+  }
+  if (moving) rows[to] = moving
+  else delete rows[to]
+  sheetFilePending.value = { ...sheetFilePending.value, [id]: rows }
+}
+
+function addSheet() {
+  const character = current.value
+  if (!character) return
+  if (!character.sheets) character.sheets = []
+  character.sheets.push({ label: '', src: '' })
+}
+
+function onSheetAt(index: number, event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  const character = current.value
+  if (!file || !character?.sheets?.[index]) return
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    fail('角色视图只支持 png、jpg、webp')
+    return
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    fail('角色视图不能超过 8MB')
+    return
+  }
+  const row = character.sheets[index]
+  if (row.src) markSheetSrcRemoved(character.id, row.src)
+  row.src = ''
+  setSheetPending(character.id, index, { file, preview: URL.createObjectURL(file) })
+  message.value = ''
+}
+
+function removeSheet(index: number) {
+  const character = current.value
+  if (!character?.sheets) return
+  const row = character.sheets[index]
+  if (!row) return
+  if (row.src) markSheetSrcRemoved(character.id, row.src)
+  setSheetPending(character.id, index, null)
+  character.sheets.splice(index, 1)
+  const rows = sheetFilePending.value[character.id]
+  if (rows) {
+    const next: Record<number, SheetFilePending> = {}
+    for (const [key, value] of Object.entries(rows)) {
+      const i = Number(key)
+      if (i < index) next[i] = value
+      else if (i > index) next[i - 1] = value
+    }
+    sheetFilePending.value = { ...sheetFilePending.value, [character.id]: next }
+  }
+}
+
+function moveSheet(index: number, step: -1 | 1) {
+  const character = current.value
+  const list = character?.sheets
+  if (!character || !list) return
+  const target = index + step
+  if (target < 0 || target >= list.length) return
+  const [row] = list.splice(index, 1)
+  if (row) list.splice(target, 0, row)
+  reindexSheetPending(character.id, index, target)
+}
 
 watch(selectedId, () => {
   cropping.value = null
@@ -303,29 +402,6 @@ function fail(text: string) {
   message.value = text
 }
 
-function onSheet(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  const character = current.value
-  if (!file || !character) return
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-    fail('角色视图只支持 png、jpg、webp')
-    return
-  }
-  if (file.size > 8 * 1024 * 1024) {
-    fail('角色视图不能超过 8MB')
-    return
-  }
-  const previous = sheetChanges.value[character.id]
-  if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
-  sheetChanges.value = {
-    ...sheetChanges.value,
-    [character.id]: { kind: 'file', file, preview: URL.createObjectURL(file) },
-  }
-  message.value = ''
-}
-
 function onPortrait(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -363,15 +439,6 @@ function clearPortrait() {
   if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
   if (!character.portrait && !previous) return
   portraitChanges.value = { ...portraitChanges.value, [character.id]: { kind: 'clear' } }
-}
-
-function clearSheet() {
-  const character = current.value
-  if (!character) return
-  const previous = sheetChanges.value[character.id]
-  if (previous?.kind === 'file') URL.revokeObjectURL(previous.preview)
-  if (!character.sheet && !previous) return
-  sheetChanges.value = { ...sheetChanges.value, [character.id]: { kind: 'clear' } }
 }
 
 function fileToBase64(file: File) {
@@ -434,29 +501,64 @@ async function savePortraits() {
 }
 
 async function saveSheets() {
-  for (const [id, change] of Object.entries(sheetChanges.value)) {
-    const character = draft.value.characters.find((item) => item.id === id)
-    if (!character) continue
-    const response = await fetch('/__config/world-sheet', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(
-        change.kind === 'clear'
-          ? { id, remove: true }
-          : { id, data: await fileToBase64(change.file) },
-      ),
-    })
-    const payload = (await response.json().catch(() => null)) as {
-      ok?: boolean
-      error?: string
-      sheet?: string
-    } | null
-    if (!response.ok || !payload?.ok) throw new Error(payload?.error || '角色视图保存失败')
-    if (change.kind === 'clear') delete character.sheet
-    else if (payload.sheet) character.sheet = payload.sheet
-    if (change.kind === 'file') URL.revokeObjectURL(change.preview)
+  for (const character of draft.value.characters) {
+    const id = character.id
+    const pending = sheetFilePending.value[id] || {}
+    const removed = sheetSrcRemoved.value[id] || []
+    const rows = character.sheets ? [...character.sheets] : []
+    const nextSheets: CharacterSheet[] = []
+
+    for (let index = 0; index < rows.length; index++) {
+      const row = rows[index]
+      const fileChange = pending[index]
+      if (fileChange) {
+        const response = await fetch('/__config/world-sheet', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id,
+            slot: index,
+            data: await fileToBase64(fileChange.file),
+          }),
+        })
+        const payload = (await response.json().catch(() => null)) as {
+          ok?: boolean
+          error?: string
+          sheet?: string
+        } | null
+        if (!response.ok || !payload?.ok || !payload.sheet) {
+          throw new Error(payload?.error || '角色视图保存失败')
+        }
+        nextSheets.push({ label: row.label, src: payload.sheet })
+        URL.revokeObjectURL(fileChange.preview)
+      } else if (row.src) {
+        nextSheets.push({ label: row.label, src: row.src })
+      } else {
+        throw new Error(`${character.name} 有一套视图还没选图`)
+      }
+    }
+
+    const kept = new Set(nextSheets.map((sheet) => sheet.src))
+    for (const src of removed) {
+      if (kept.has(src)) continue
+      const fileName = src.replace(/^\/characters\//, '')
+      const response = await fetch('/__config/world-sheet', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, remove: true, fileName }),
+      })
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean
+        error?: string
+      } | null
+      if (!response.ok || !payload?.ok) throw new Error(payload?.error || '角色视图删除失败')
+    }
+
+    if (nextSheets.length) character.sheets = nextSheets
+    else delete character.sheets
   }
-  sheetChanges.value = {}
+  sheetFilePending.value = {}
+  sheetSrcRemoved.value = {}
 }
 
 function readPlace(): { tab: Tab; selectedId: string; scrollY: number } | null {
@@ -507,8 +609,8 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('beforeunload', onLeave)
-  for (const change of Object.values(sheetChanges.value)) {
-    if (change.kind === 'file') URL.revokeObjectURL(change.preview)
+  for (const rows of Object.values(sheetFilePending.value)) {
+    for (const change of Object.values(rows)) URL.revokeObjectURL(change.preview)
   }
   for (const change of Object.values(portraitChanges.value)) {
     if (change.kind === 'file') URL.revokeObjectURL(change.preview)
@@ -740,16 +842,50 @@ async function save() {
         <section class="block">
           <div class="block-head">
             <h2>角色视图</h2>
-            <button v-if="sheetPreview" type="button" class="text-btn" @click="clearSheet">
-              移除
-            </button>
+            <button type="button" class="text-btn" @click="addSheet">添加一套</button>
           </div>
-          <p class="hint muted">三视图。选一张图片，保存后出现在角色详情顶部。</p>
-          <img v-if="sheetPreview" class="sheet-preview" :src="sheetPreview" alt="" />
-          <label class="file">
-            {{ sheetPreview ? '更换图片' : '选择图片' }}
-            <input type="file" accept="image/png,image/jpeg,image/webp" @change="onSheet" />
-          </label>
+          <p class="hint muted">多套三视图。选图后点保存才写入；可改名、排序、移除。</p>
+          <div
+            v-for="(sheet, index) in current.sheets || []"
+            :key="index"
+            class="sheet-row"
+          >
+            <input
+              v-model="sheet.label"
+              type="text"
+              maxlength="20"
+              placeholder="名称，例如家居服"
+              aria-label="视图名称"
+            />
+            <img v-if="sheetPreviewAt(index)" class="sheet-preview" :src="sheetPreviewAt(index)" alt="" />
+            <label class="file">
+              {{ sheetPreviewAt(index) ? '更换图片' : '选择图片' }}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                @change="onSheetAt(index, $event)"
+              />
+            </label>
+            <span class="nudge">
+              <button
+                type="button"
+                class="text-btn"
+                :disabled="index === 0"
+                @click="moveSheet(index, -1)"
+              >
+                上移
+              </button>
+              <button
+                type="button"
+                class="text-btn"
+                :disabled="!current.sheets || index === current.sheets.length - 1"
+                @click="moveSheet(index, 1)"
+              >
+                下移
+              </button>
+              <button type="button" class="text-btn" @click="removeSheet(index)">移除</button>
+            </span>
+          </div>
         </section>
         <label>
           背景故事
@@ -1196,6 +1332,20 @@ textarea {
   margin-bottom: 8px;
   border-radius: 8px;
   background: var(--color-frame);
+}
+
+.sheet-row {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-frame);
+}
+
+.sheet-row:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
 }
 
 .sheet-preview {
