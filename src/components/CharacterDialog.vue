@@ -34,17 +34,69 @@ const basics = computed(() =>
     (field) => BODY_STATS.includes(field.label) || (field.value && field.value !== BLANK),
   ),
 )
-const sheet = computed(() => props.character.sheet || '')
+const sheets = computed(() => {
+  const list = props.character.sheets
+  if (list?.length) return list
+  const legacy = (props.character as WorldCharacter & { sheet?: string }).sheet
+  if (legacy) return [{ label: '三视图', src: legacy }]
+  return []
+})
+const hasSheets = computed(() => sheets.value.length > 0)
+
+const lightboxIndex = ref<number | null>(null)
+const lightboxOpen = computed(() => lightboxIndex.value !== null)
+const lightboxSheet = computed(() =>
+  lightboxIndex.value == null ? null : (sheets.value[lightboxIndex.value] ?? null),
+)
+
+let swipeX: number | null = null
+
+function openLightbox(index: number) {
+  lightboxIndex.value = index
+}
+
+function closeLightbox() {
+  lightboxIndex.value = null
+  swipeX = null
+}
+
+function stepLightbox(delta: number) {
+  const count = sheets.value.length
+  if (!count || lightboxIndex.value == null) return
+  lightboxIndex.value = (lightboxIndex.value + delta + count) % count
+}
+
+function onLightboxPointerDown(event: PointerEvent) {
+  swipeX = event.clientX
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+}
+
+function onLightboxPointerUp(event: PointerEvent) {
+  if (swipeX == null) return
+  const dx = event.clientX - swipeX
+  swipeX = null
+  if (Math.abs(dx) < 40) return
+  stepLightbox(dx < 0 ? 1 : -1)
+}
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') emit('close')
-  else if (event.key === 'ArrowLeft') emit('open', props.prev.id)
+  if (event.key === 'Escape') {
+    if (lightboxOpen.value) {
+      event.preventDefault()
+      closeLightbox()
+    } else {
+      emit('close')
+    }
+    return
+  }
+  if (event.key === 'ArrowLeft') emit('open', props.prev.id)
   else if (event.key === 'ArrowRight') emit('open', props.next.id)
 }
 
 watch(
   () => props.character.id,
   () => {
+    closeLightbox()
     if (body.value) body.value.scrollTop = 0
   },
 )
@@ -85,12 +137,20 @@ onUnmounted(() => {
       </header>
 
       <div ref="body" class="body">
-        <figure v-if="sheet" class="turnaround">
-          <img :src="sheet" :alt="`${character.name}的三视图`" />
-          <figcaption class="muted">三视图</figcaption>
-        </figure>
-        <aside class="aside" :class="{ 'is-plain': sheet }">
-          <div v-if="!sheet" class="portrait">
+        <div v-if="hasSheets" class="thumbs" aria-label="角色视图">
+          <button
+            v-for="(item, index) in sheets"
+            :key="`${item.src}-${index}`"
+            type="button"
+            class="thumb"
+            @click="openLightbox(index)"
+          >
+            <img :src="item.src" :alt="item.label || `${character.name}的视图`" />
+            <span class="thumb-label muted">{{ item.label || '三视图' }}</span>
+          </button>
+        </div>
+        <aside class="aside" :class="{ 'is-plain': hasSheets }">
+          <div v-if="!hasSheets" class="portrait">
             <span class="portrait-initial display-title">{{ character.name.slice(0, 1) }}</span>
             <span class="portrait-note muted">立绘待补充</span>
           </div>
@@ -154,6 +214,43 @@ onUnmounted(() => {
           </svg>
         </button>
       </footer>
+    </div>
+
+    <div
+      v-if="lightboxSheet"
+      class="lightbox"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="lightboxSheet.label || '角色视图'"
+      @click.self="closeLightbox"
+      @pointerdown="onLightboxPointerDown"
+      @pointerup="onLightboxPointerUp"
+    >
+      <button type="button" class="lightbox-close" aria-label="关闭大图" @click="closeLightbox">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <img :src="lightboxSheet.src" :alt="lightboxSheet.label || `${character.name}的视图`" draggable="false" />
+      <p class="lightbox-caption">{{ lightboxSheet.label || '三视图' }}</p>
+      <button
+        v-if="sheets.length > 1"
+        type="button"
+        class="lightbox-nav lightbox-prev"
+        aria-label="上一套"
+        @click.stop="stepLightbox(-1)"
+      >
+        ‹
+      </button>
+      <button
+        v-if="sheets.length > 1"
+        type="button"
+        class="lightbox-nav lightbox-next"
+        aria-label="下一套"
+        @click.stop="stepLightbox(1)"
+      >
+        ›
+      </button>
     </div>
   </div>
 </template>
@@ -241,25 +338,104 @@ onUnmounted(() => {
   overscroll-behavior: contain;
 }
 
-.turnaround {
+.thumbs {
   grid-column: 1 / -1;
-  margin: 0;
-  padding: 12px 12px 10px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  overscroll-behavior-x: contain;
+}
+
+.thumb {
+  flex: 0 0 auto;
+  width: min(160px, 42vw);
+  padding: 8px;
+  border: none;
   border-radius: var(--radius-card);
   background: #fff;
   box-shadow: inset 0 0 0 1px var(--color-frame);
+  cursor: pointer;
+  text-align: center;
 }
 
-.turnaround img {
+.thumb img {
   display: block;
   width: 100%;
   height: auto;
+  pointer-events: none;
 }
 
-.turnaround figcaption {
-  margin-top: 8px;
+.thumb-label {
+  display: block;
+  margin-top: 6px;
   font-size: 12px;
-  text-align: center;
+}
+
+.lightbox {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px 28px;
+  background: rgba(20, 14, 18, 0.88);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.lightbox img {
+  max-width: min(920px, 100%);
+  max-height: min(72dvh, 100%);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.lightbox-caption {
+  color: #f5efe8;
+  font-size: 14px;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox-prev {
+  left: 12px;
+}
+
+.lightbox-next {
+  right: 12px;
 }
 
 .aside {
