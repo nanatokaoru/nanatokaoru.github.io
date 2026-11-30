@@ -5,27 +5,27 @@ import PortraitCrop from '@/components/PortraitCrop.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import {
   WORLD_CHARACTERS,
+  WORLD_GROUPS,
   WORLD_MAP,
   WORLD_PLACES,
   WORLD_RELATIONS,
   type ProfileField,
   type WorldCharacter,
 } from '@/data/world'
-import type { WorldCastFile } from '@/data/worldCast'
+import { normalizeWorldCast, type WorldCastFile } from '@/data/worldCast'
 
 useDocumentTitle('编辑世界观')
 
 type Tab = 'profile' | 'graph' | 'map'
 
 const draft = ref<WorldCastFile>(
-  JSON.parse(
-    JSON.stringify({
-      characters: WORLD_CHARACTERS,
-      relations: WORLD_RELATIONS,
-      places: WORLD_PLACES,
-      map: WORLD_MAP,
-    }),
-  ),
+  normalizeWorldCast({
+    characters: WORLD_CHARACTERS,
+    relations: WORLD_RELATIONS,
+    places: WORLD_PLACES,
+    map: WORLD_MAP,
+    groups: WORLD_GROUPS,
+  }),
 )
 const saved = ref(JSON.stringify(draft.value))
 const placeKey = 'world-edit-place'
@@ -81,12 +81,58 @@ watch(selectedId, () => {
 const adding = ref(false)
 const newId = ref('')
 const newName = ref('')
-const newGroup = ref<WorldCharacter['group']>('学生')
+const newGroup = ref(draft.value.groups[0] ?? '学生')
 const addError = ref('')
 
 const BLANK = '档案未写'
 
-function blankCharacter(id: string, name: string, group: WorldCharacter['group']): WorldCharacter {
+function addGroup() {
+  draft.value.groups.push('新分组')
+}
+
+function onGroupRename(index: number, event: Event) {
+  renameGroup(index, (event.target as HTMLInputElement).value)
+}
+
+function renameGroup(index: number, name: string) {
+  const previous = draft.value.groups[index]
+  if (previous == null) return
+  const next = name.trim()
+  if (!next || next === previous) {
+    draft.value.groups[index] = previous
+    return
+  }
+  if (draft.value.groups.some((group, i) => i !== index && group === next)) {
+    fail('分组名字重复了')
+    draft.value.groups[index] = previous
+    return
+  }
+  draft.value.groups[index] = next
+  for (const character of draft.value.characters) {
+    if (character.group === previous) character.group = next
+  }
+}
+
+function removeGroup(index: number) {
+  const name = draft.value.groups[index]
+  if (name == null) return
+  if (draft.value.characters.some((character) => character.group === name)) {
+    fail('还有角色在这个分组')
+    return
+  }
+  draft.value.groups.splice(index, 1)
+  message.value = ''
+}
+
+function moveGroup(index: number, step: -1 | 1) {
+  const list = draft.value.groups
+  const target = index + step
+  if (target < 0 || target >= list.length) return
+  const [group] = list.splice(index, 1)
+  if (group) list.splice(target, 0, group)
+}
+
+function blankCharacter(id: string, name: string, group: string): WorldCharacter {
   return {
     id,
     name,
@@ -219,7 +265,7 @@ function createCharacter() {
   selectedId.value = id
   newId.value = ''
   newName.value = ''
-  newGroup.value = '学生'
+  newGroup.value = draft.value.groups[0] ?? '学生'
   adding.value = false
   addError.value = ''
   message.value = ''
@@ -549,6 +595,45 @@ async function save() {
 
     <div v-if="tab === 'profile'" class="workspace">
       <div class="roster-column">
+        <section class="groups-panel">
+          <div class="block-head">
+            <h2>分组</h2>
+            <button type="button" class="text-btn" @click="addGroup">新增分组</button>
+          </div>
+          <p class="hint muted roster-hint">改名会同步角色；还有人在用的分组不能删。</p>
+          <div
+            v-for="(group, index) in draft.groups"
+            :key="index"
+            class="group-edit-row"
+          >
+            <input
+              :value="group"
+              type="text"
+              maxlength="20"
+              aria-label="分组名"
+              @change="onGroupRename(index, $event)"
+            />
+            <span class="nudge">
+              <button
+                type="button"
+                class="text-btn"
+                :disabled="index === 0"
+                @click="moveGroup(index, -1)"
+              >
+                上移
+              </button>
+              <button
+                type="button"
+                class="text-btn"
+                :disabled="index === draft.groups.length - 1"
+                @click="moveGroup(index, 1)"
+              >
+                下移
+              </button>
+              <button type="button" class="text-btn" @click="removeGroup(index)">删除</button>
+            </span>
+          </div>
+        </section>
         <button type="button" class="text-btn add-character" @click="startAdd">新增角色</button>
         <p class="hint muted roster-hint">上移、下移会改变世界观里同一分组的先后。</p>
         <nav class="roster" aria-label="角色">
@@ -610,9 +695,7 @@ async function save() {
         <label>
           分组
           <select v-model="newGroup">
-            <option value="学生">学生</option>
-            <option value="家人">家人</option>
-            <option value="其他">其他</option>
+            <option v-for="group in draft.groups" :key="group" :value="group">{{ group }}</option>
           </select>
         </label>
         <p v-if="addError" class="status" role="alert">{{ addError }}</p>
@@ -630,9 +713,7 @@ async function save() {
           <label>
             分组
             <select v-model="current.group">
-              <option value="学生">学生</option>
-              <option value="家人">家人</option>
-              <option value="其他">其他</option>
+              <option v-for="group in draft.groups" :key="group" :value="group">{{ group }}</option>
             </select>
           </label>
         </div>
@@ -908,6 +989,36 @@ h1 {
 
 .add-character {
   margin-bottom: 8px;
+}
+
+.groups-panel {
+  margin-bottom: 18px;
+}
+
+.groups-panel .block-head {
+  margin-bottom: 6px;
+}
+
+.groups-panel h2 {
+  font-size: 15px;
+}
+
+.group-edit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.group-edit-row input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-paper);
+  color: var(--color-text);
+  font: inherit;
 }
 
 .form-title {
