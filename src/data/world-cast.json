@@ -5,7 +5,6 @@
       "name": "千草奈奈",
       "group": "学生",
       "line": "17岁 · 樱沟高中二年级A班 · 学生会副会长",
-      "sheet": "/characters/nana.png",
       "portrait": "/characters/nana-card.jpg",
       "basics": [
         {
@@ -101,6 +100,12 @@
           "targetId": "ryoko",
           "text": "田径上的对手。凉子以前跑输过奈奈"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/nana.png"
+        }
       ]
     },
     {
@@ -108,7 +113,6 @@
       "name": "杉村薰",
       "group": "学生",
       "line": "17岁 · 樱沟高中二年级F班",
-      "sheet": "/characters/kaoru.png",
       "portrait": "/characters/kaoru-card.jpg",
       "basics": [
         {
@@ -212,6 +216,12 @@
           "targetId": "asuka",
           "text": "堂妹"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/kaoru.png"
+        }
       ]
     },
     {
@@ -219,7 +229,6 @@
       "name": "馆凉子",
       "group": "学生",
       "line": "17岁 · 白鸟女子学院高等部二年级 · 田径部",
-      "sheet": "/characters/ryoko.png",
       "portrait": "/characters/ryoko-card.jpg",
       "basics": [
         {
@@ -299,6 +308,12 @@
           "targetId": "nana",
           "text": "田径上的对手，以前跑输过奈奈"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/ryoko.png"
+        }
       ]
     },
     {
@@ -306,7 +321,6 @@
       "name": "睦月由香里",
       "group": "学生",
       "line": "樱沟高中二年级 · 学生会会计",
-      "sheet": "/characters/yukari.png",
       "portrait": "/characters/yukari-card.jpg",
       "basics": [
         {
@@ -370,6 +384,12 @@
           "targetId": "kaoru",
           "text": "称他「恶心村」，完全看不起"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/yukari.png"
+        }
       ]
     },
     {
@@ -377,7 +397,6 @@
       "name": "橘满子",
       "group": "其他",
       "line": "性玩具商店「Fans·Love」店长；更科修太郎的SM伙伴",
-      "sheet": "/characters/jumanzi.png",
       "portrait": "/characters/jumanzi-card.jpg",
       "basics": [
         {
@@ -428,14 +447,19 @@
           "value": "档案未写"
         }
       ],
-      "relations": []
+      "relations": [],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/jumanzi.png"
+        }
+      ]
     },
     {
       "id": "hiroshi",
       "name": "矢神浩史",
       "group": "学生",
       "line": "樱沟高中二年级 · 学生会会长",
-      "sheet": "/characters/hiroshi.png",
       "portrait": "/characters/hiroshi-card.jpg",
       "basics": [
         {
@@ -511,6 +535,12 @@
           "targetId": "kaoru",
           "text": "轻视薰"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/hiroshi.png"
+        }
       ]
     },
     {
@@ -518,7 +548,6 @@
       "name": "矢神喜久子",
       "group": "学生",
       "line": "樱沟高中三年级 · 前学生会长",
-      "sheet": "/characters/kikuko.png",
       "portrait": "/characters/kikuko-card.jpg",
       "basics": [
         {
@@ -589,6 +618,12 @@
         {
           "targetId": "nana",
           "text": "奈奈向往的前辈"
+        }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/kikuko.png"
         }
       ]
     },
@@ -719,7 +754,6 @@
       "name": "上原爱",
       "group": "其他",
       "line": "原AV女优，更科曾经的SM伙伴",
-      "sheet": "/characters/ai.png",
       "portrait": "/characters/ai-card.jpg",
       "basics": [
         {
@@ -770,14 +804,19 @@
           "value": "档案未写"
         }
       ],
-      "relations": []
+      "relations": [],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/ai.png"
+        }
+      ]
     },
     {
       "id": "miyu",
       "name": "川上未祐",
       "group": "其他",
       "line": "28岁 · 樱沟高中教师",
-      "sheet": "/characters/miyu.png",
       "portrait": "/characters/miyu-card.jpg",
       "basics": [
         {
@@ -833,6 +872,12 @@
           "targetId": "nana",
           "text": "班级导师"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/miyu.png"
+        }
       ]
     },
     {
@@ -840,7 +885,6 @@
       "name": "千草忍",
       "group": "家人",
       "line": "奈奈的母亲 · 特考组警察",
-      "sheet": "/characters/shinobu.png",
       "portrait": "/characters/shinobu-card.jpg",
       "basics": [
         {
@@ -908,6 +952,12 @@
           "targetId": "nanafather",
           "text": "已离婚"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/shinobu.png"
+        }
       ]
     },
     {
@@ -915,7 +965,6 @@
       "name": "奈奈的爸爸",
       "group": "家人",
       "line": "父母已离异",
-      "sheet": "/characters/nanafather.png",
       "portrait": "/characters/nanafather-card.jpg",
       "basics": [
         {
@@ -975,6 +1024,12 @@
           "targetId": "shinobu",
           "text": "已离婚"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/nanafather.png"
+        }
       ]
     },
     {
@@ -982,7 +1037,6 @@
       "name": "杉村和香",
       "group": "家人",
       "line": "薰的母亲 · 在冲绳经营饰品店",
-      "sheet": "/characters/waka.png",
       "portrait": "/characters/waka-card.jpg",
       "basics": [
         {
@@ -1057,6 +1111,12 @@
         {
           "targetId": "toshihiko",
           "text": "俊彦希望她回冲绳，帮忙照顾薰的爷爷"
+        }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/waka.png"
         }
       ]
     },
@@ -1223,7 +1283,6 @@
       "name": "杉村明日香",
       "group": "家人",
       "line": "薰的堂妹",
-      "sheet": "/characters/asuka.png",
       "portrait": "/characters/asuka-card.jpg",
       "basics": [
         {
@@ -1283,6 +1342,12 @@
           "targetId": "toshihiko",
           "text": "父亲"
         }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/asuka.png"
+        }
       ]
     },
     {
@@ -1290,7 +1355,6 @@
       "name": "京子",
       "group": "其他",
       "line": "点助店里的职员；冲绳人；曾为暴走族；被称为「血腥的凶子」",
-      "sheet": "/characters/jingzi.png",
       "portrait": "/characters/jingzi-card.jpg",
       "basics": [
         {
@@ -1341,7 +1405,13 @@
           "value": "档案未写"
         }
       ],
-      "relations": []
+      "relations": [],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/jingzi.png"
+        }
+      ]
     },
     {
       "id": "xiutailang",
@@ -1404,7 +1474,6 @@
       "name": "点助",
       "group": "其他",
       "line": "SM道具手工师傅",
-      "sheet": "/characters/dianzhu.png",
       "portrait": "/characters/dianzhu-card.jpg",
       "basics": [
         {
@@ -1455,14 +1524,19 @@
           "value": "档案未写"
         }
       ],
-      "relations": []
+      "relations": [],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/dianzhu.png"
+        }
+      ]
     },
     {
       "id": "kiyohiko",
       "name": "矢神清彦",
       "group": "其他",
       "line": "东京大学学生",
-      "sheet": "/characters/kiyohiko.png",
       "portrait": "/characters/kiyohiko-card.jpg",
       "basics": [
         {
@@ -1521,6 +1595,12 @@
         {
           "targetId": "kikuko",
           "text": "堂亲"
+        }
+      ],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/kiyohiko.png"
         }
       ]
     },
@@ -1646,7 +1726,6 @@
       "name": "结城遥",
       "group": "学生",
       "line": "白鸟女子学院高等部二年级，田径队队长",
-      "sheet": "/characters/yao.png",
       "portrait": "/characters/yao-card.jpg",
       "basics": [
         {
@@ -1697,7 +1776,13 @@
           "value": "档案未写"
         }
       ],
-      "relations": []
+      "relations": [],
+      "sheets": [
+        {
+          "label": "三视图",
+          "src": "/characters/yao.png"
+        }
+      ]
     },
     {
       "id": "yueye",
@@ -1993,5 +2078,10 @@
       "note": ""
     }
   ],
-  "map": "/world-map.jpg"
+  "map": "/world-map.jpg",
+  "groups": [
+    "学生",
+    "家人",
+    "其他"
+  ]
 }
