@@ -129,19 +129,42 @@ export function chapterConfigPlugin(): Plugin {
         }
         void (async () => {
           try {
-            const body = JSON.parse(await readBody(req)) as { id?: string; remove?: boolean; data?: string }
+            const body = JSON.parse(await readBody(req)) as {
+              id?: string
+              slot?: number
+              remove?: boolean
+              data?: string
+              fileName?: string
+            }
             const id = body.id ?? ''
             if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('角色编号无效')
             const dir = path.resolve(server.config.root, 'public/characters')
             fs.mkdirSync(dir, { recursive: true })
-            const siblings = ['png', 'jpg', 'webp'].map((ext) => path.join(dir, `${id}.${ext}`))
             if (body.remove) {
-              for (const file of siblings) if (fs.existsSync(file)) fs.unlinkSync(file)
+              if (body.fileName) {
+                const base = path.basename(body.fileName)
+                if (!base.startsWith(`${id}.`) && !base.startsWith(`${id}-sheet-`)) {
+                  throw new Error('文件名无效')
+                }
+                if (!/\.(png|jpg|webp)$/.test(base)) throw new Error('文件名无效')
+                const target = path.join(dir, base)
+                if (fs.existsSync(target)) fs.unlinkSync(target)
+              } else {
+                for (const ext of ['png', 'jpg', 'webp']) {
+                  const file = path.join(dir, `${id}.${ext}`)
+                  if (fs.existsSync(file)) fs.unlinkSync(file)
+                }
+              }
               res.setHeader('content-type', 'application/json; charset=utf-8')
               res.end(JSON.stringify({ ok: true }))
               return
             }
-            const image = characterSheetImage(id, body.data ?? '')
+            const slot = body.slot
+            const image = characterSheetImage(id, body.data ?? '', slot)
+            const siblings =
+              slot != null
+                ? ['png', 'jpg', 'webp'].map((ext) => path.join(dir, `${id}-sheet-${slot}.${ext}`))
+                : ['png', 'jpg', 'webp'].map((ext) => path.join(dir, `${id}.${ext}`))
             for (const file of siblings) {
               if (path.basename(file) !== image.fileName && fs.existsSync(file)) fs.unlinkSync(file)
             }

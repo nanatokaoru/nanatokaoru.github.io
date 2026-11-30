@@ -106,6 +106,12 @@ describe('normalizeWorldCast', () => {
     expect(image.bytes[0]).toBe(0x89)
   })
 
+  it('names a slotted turnaround apart from the legacy file', () => {
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    expect(characterSheetImage('nana', png, 0).fileName).toBe('nana-sheet-0.png')
+  })
+
   it('keeps places and the map path', () => {
     const next = structuredClone(cast)
     Object.assign(next, {

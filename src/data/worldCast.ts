@@ -120,13 +120,18 @@ function decodeImage(base64: string): { ext: 'png' | 'jpg' | 'webp'; bytes: Uint
   return { ext, bytes }
 }
 
-/** Decode an uploaded turnaround and decide its file name from the image itself. */
+/** Decode an uploaded turnaround; with `slot` write `{id}-sheet-{slot}.ext`. */
 export function characterSheetImage(
   id: string,
   base64: string,
+  slot?: number,
 ): { fileName: string; bytes: Uint8Array } {
   if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('角色编号无效')
   const image = decodeImage(base64)
+  if (slot != null) {
+    if (!Number.isInteger(slot) || slot < 0) throw new Error('视图序号无效')
+    return { fileName: `${id}-sheet-${slot}.${image.ext}`, bytes: image.bytes }
+  }
   return { fileName: `${id}.${image.ext}`, bytes: image.bytes }
 }
 
