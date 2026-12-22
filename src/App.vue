@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
+import Live2dWidget from '@/components/Live2dWidget.vue'
 
 // 阅读页占满整个视口，不做位移，只淡入淡出，避免影响阅读器的尺寸测量。
 // 注意：Vue 的离场动画使用的是新路由的 name，所以“进入阅读页”时上一页的离场也走 page-read。
@@ -14,6 +15,7 @@ function transitionFor(name: unknown): string {
       <component :is="Component" :key="route.path" />
     </Transition>
   </RouterView>
+  <Live2dWidget />
 </template>
 
 <style>

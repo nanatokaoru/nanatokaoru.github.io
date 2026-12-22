@@ -1,6 +1,17 @@
 # nanatokaoru
 
-This template should help get you started developing with Vue 3 in Vite.
+《奈奈与薰的SM日记》在线阅读站（Vue 3 + Vite，GitHub Pages 自动部署）。
+
+## 看板娘（Live2D）
+
+右下角的看板娘由 `src/components/Live2dWidget.vue` 渲染，用 [pixi-live2d-display](https://github.com/guansss/pixi-live2d-display) 加载 Cubism 3/4 模型：
+
+- 模型文件：`public/live2d/nanakaoru/`，入口 `nanakaoru.model3.json`，纹理在 `nanakaoru.4096/texture_00.png`
+- 渲染参数、台词、表情/动作反应：`src/live2d/config.ts`
+- Cubism Core 运行时：`public/vendor/live2dcubismcore.min.js`，由 `index.html` 提前加载（按 Live2D 官方许可作为可再分发代码随站点发布）
+- 交互：点击换表情说话、拖拽换位置、右上角收起；位置与收起状态存在 `localStorage`，阅读页（`read`）自动隐藏，窄屏等比缩小
+
+换模型时把 `model_pkg` 里的 `*.model3.json`、`*.moc3`、`*.physics3.json`、`*.cdi3.json`、`*.motion3.json`、`*.exp3.json` 和纹理目录放进 `public/live2d/<名字>/`，再把 `live2dConfig.modelUrl` 指过去即可；`*_4.5.cmo3`、`.can3`、`.psd` 这类编辑源文件不要放进 `public/`，否则会被一起部署。
 
 ## Recommended IDE Setup
 
