@@ -41,6 +41,11 @@ const router = createRouter({
       component: () => import('../views/WorldView.vue'),
     },
     {
+      path: '/world/article/:slug',
+      name: 'world-article',
+      component: () => import('../views/WorldArticleView.vue'),
+    },
+    {
       path: '/read',
       name: 'read',
       component: () => import('../views/ReadView.vue'),

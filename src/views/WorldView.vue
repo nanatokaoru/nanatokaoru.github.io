@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import CharacterDialog from '@/components/CharacterDialog.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { layoutRelationEdges, type LayoutEdge } from '@/data/relationLayout'
+import { WORLD_ARTICLES, WORLD_ARTICLE_SOURCE } from '@/data/worldAnalysis'
 import {
   WORLD_CHARACTERS,
   WORLD_GROUPS,
@@ -109,15 +110,39 @@ function nodeClass(node: WorldNode) {
       <RouterLink class="back muted" :to="{ name: 'home' }">返回首页</RouterLink>
       <h1 class="display-title">世界观</h1>
       <p class="lead muted">
-        草案。这里只放已经确认的身份、关系与地点，具体设定之后补充。
+        草案。地图与角色整理自原作已确认的设定；上面六篇原著拆解是对作品本身的分析。
         <RouterLink v-if="isDev" class="edit-link" :to="{ name: 'world-edit' }">编辑设定</RouterLink>
       </p>
       <nav class="sections" aria-label="世界观分区">
+        <a href="#world-analysis">原著拆解</a>
         <a href="#world-map">地图</a>
         <a href="#world-characters">角色</a>
         <a href="#world-relations">关系</a>
       </nav>
     </nav>
+
+    <section id="world-analysis" class="world-section">
+      <h2 class="section-title display-title">原著拆解</h2>
+      <p class="legend muted">
+        对甘詰留太《奈奈与薰的SM日记》原作的六篇分析，先讲作品本身，再谈改编时该保留什么。
+      </p>
+      <div class="article-grid">
+        <RouterLink
+          v-for="(article, index) in WORLD_ARTICLES"
+          :key="article.slug"
+          class="article-card card"
+          :to="{ name: 'world-article', params: { slug: article.slug } }"
+        >
+          <span class="article-ordinal muted">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="article-kicker muted">{{ article.kicker }}</span>
+          <span class="article-title display-title">{{ article.title }}</span>
+          <span class="article-summary muted">{{ article.summary }}</span>
+        </RouterLink>
+      </div>
+      <p class="article-source muted">
+        整理自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于 {{ WORLD_ARTICLE_SOURCE.capturedAt }}。
+      </p>
+    </section>
 
     <section id="world-map" class="world-section">
       <h2 class="section-title display-title">地图</h2>
@@ -332,6 +357,56 @@ function nodeClass(node: WorldNode) {
 .section-title {
   font-size: 22px;
   margin-bottom: 16px;
+}
+
+/* Analysis */
+.article-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.article-card {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  align-content: start;
+  transition:
+    transform var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) ease;
+}
+
+.article-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(59, 42, 51, 0.12);
+}
+
+.article-ordinal {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+}
+
+.article-kicker {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.article-title {
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--color-accent);
+  text-wrap: balance;
+}
+
+.article-summary {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.article-source {
+  margin-top: 14px;
+  font-size: 12.5px;
 }
 
 /* Map */
@@ -583,10 +658,18 @@ function nodeClass(node: WorldNode) {
   .place-groups {
     grid-template-columns: 1fr;
   }
+
+  .article-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .character:hover {
+    transform: none;
+  }
+
+  .article-card:hover {
     transform: none;
   }
 }
