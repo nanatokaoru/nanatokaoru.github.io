@@ -9,6 +9,7 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { getPartMeta, isPartId, listChapterGroups, listGallery } from '@/data/catalog'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
+import { hasNovel, novelTotalChars } from '@/data/novel'
 import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
 
 const route = useRoute()
@@ -361,6 +362,7 @@ const galleries = computed(() => {
               :chapter-name="chapter.chapterName"
               :left-image-url="chapter.leftImageUrl"
               :current="resumeNum === chapter.num"
+              :novel="hasNovel(meta.id, chapter.num)"
               :to="{
                 name: 'read',
                 query: { part: meta.id, source: 'chapter', id: String(chapter.num) },

@@ -50,6 +50,11 @@ const router = createRouter({
       name: 'read',
       component: () => import('../views/ReadView.vue'),
     },
+    {
+      path: '/novel/:part/:id',
+      name: 'novel',
+      component: () => import('../views/NovelView.vue'),
+    },
     ...(import.meta.env.DEV
       ? [
           {

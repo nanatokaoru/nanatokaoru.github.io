@@ -18,6 +18,7 @@ import {
   whenPagesReady,
 } from '@/data/catalog'
 import { hasZhImage, pageImage } from '@/data/imageLang'
+import { hasNovel } from '@/data/novel'
 import { isSameSpread, spreadPair } from '@/data/dualSpreads'
 import type { GalleryKind } from '@/types/comic'
 
@@ -254,6 +255,13 @@ const chapterCursor = computed(() => {
     prev: neighborChapterNum(part.value, currentNum, -1),
     next: neighborChapterNum(part.value, currentNum, 1),
   }
+})
+
+const novelHref = computed(() => {
+  if (!part.value || source.value !== 'chapter') return null
+  const num = Number(activeSegment.value?.id ?? id.value)
+  if (!Number.isInteger(num) || !hasNovel(part.value, num)) return null
+  return { name: 'novel' as const, params: { part: part.value, id: String(num) } }
 })
 
 function syncQuery(nextId: string, from?: 'start' | 'end') {
@@ -582,6 +590,7 @@ onUnmounted(() => {
           <span v-if="activeSegment?.incomplete" class="warn">暂无完整页</span>
         </div>
         <span class="page-num">{{ pageLabel }}</span>
+        <RouterLink v-if="novelHref" class="chip doc-link" :to="novelHref">小说文稿</RouterLink>
         <div v-if="source === 'chapter'" class="chapter-jump desktop-only">
           <button
             type="button"
@@ -877,6 +886,12 @@ onUnmounted(() => {
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;
   color: rgba(247, 238, 242, 0.55);
+}
+
+.doc-link {
+  flex: 0 0 auto;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .segmented {

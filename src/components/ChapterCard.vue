@@ -7,6 +7,8 @@ const props = defineProps<{
   leftImageUrl: string
   to: string | Record<string, unknown>
   current?: boolean
+  /** 这一话已有小说文稿 */
+  novel?: boolean
 }>()
 
 const { ready, settle } = useImagesReady(() => [props.leftImageUrl])
@@ -31,6 +33,7 @@ const { ready, settle } = useImagesReady(() => [props.leftImageUrl])
     <div class="title">
       <span class="num">
         第{{ num }}话
+        <span v-if="novel" class="doc-badge" title="这一话已有小说文稿">文</span>
         <span v-if="current" class="badge">在读</span>
       </span>
       <span v-if="chapterName" class="name">{{ chapterName }}</span>
@@ -108,6 +111,18 @@ img {
   background: rgba(176, 61, 110, 0.12);
   color: var(--color-accent);
   font-size: 11px;
+}
+
+.doc-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.35);
+  color: var(--color-accent);
+  font-size: 10px;
+  line-height: 1.5;
+  vertical-align: 1px;
 }
 
 .name {
