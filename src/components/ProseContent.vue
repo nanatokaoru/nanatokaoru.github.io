@@ -239,7 +239,10 @@ const blocks = computed(() => parse(props.text))
   margin: 38px 0 12px;
   padding-left: 12px;
   border-left: 3px solid var(--color-accent);
-  text-wrap: balance;
+  /* 不用 balance：宽屏够一行，窄屏要先把第一行排满，避免长标题被「均衡」成两行 */
+  text-wrap: pretty;
+  /* 中文按词组断行，优先在标点/词组边界折行，而不是把词切成两半 */
+  word-break: auto-phrase;
 }
 
 .prose-h2:first-child {
@@ -254,7 +257,7 @@ const blocks = computed(() => parse(props.text))
   line-height: 1.5;
   margin: 26px 0 8px;
   color: var(--color-text);
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 /* 三级小标题：当成文内标签，弱化处理 */
@@ -400,9 +403,11 @@ const blocks = computed(() => parse(props.text))
   }
 
   .prose-h2 {
-    font-size: 18px;
+    font-size: 17px;
     margin-top: 30px;
     padding-left: 10px;
+    /* 中文按词组断行，避免长标题在词中间被切开（如「世界/观」） */
+    word-break: auto-phrase;
   }
 
   .prose-h3 {
