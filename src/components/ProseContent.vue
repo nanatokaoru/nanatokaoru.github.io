@@ -1,157 +1,41 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ProseList from './ProseList.vue'
-import { parseInline, type Span, type ListItem } from './prose'
+import { parseInline, parseProse } from './prose'
 
-/**
- * 轻量 Markdown 渲染：只认 ## / ### / #### 标题、- 列表、1. 列表、| 表格、**加粗**、
- * [文字](链接)、<cite>来源标</cite>，以及 :::panel … ::: 面板块（块内 <<ARROW>> 表示向下的流程箭头）。
- * 世界观拆解正文来自原对话的整理誊录，不需要完整 Markdown 解析器。
- */
-type Block =
-  | { kind: 'heading'; level: 2 | 3 | 4; text: string }
-  | { kind: 'paragraph'; spans: Span[] }
-  | { kind: 'list'; ordered: boolean; items: ListItem[] }
-  | { kind: 'table'; header: string[]; rows: string[][] }
-  | { kind: 'panel'; groups: Block[][] }
-
+/** 轻量 Markdown 渲染器；语法与解析逻辑见 ./prose.ts */
 const props = defineProps<{ text: string }>()
 
-function splitRow(line: string): string[] {
-  return line
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split('|')
-    .map((cell) => cell.trim())
-}
-
-function parsePanel(lines: string[]): Block {
-  const chunks: string[][] = []
-  let current: string[] = []
-  for (const raw of lines) {
-    if (raw.trim() === '<<ARROW>>') {
-      chunks.push(current)
-      current = []
-      continue
-    }
-    current.push(raw)
-  }
-  chunks.push(current)
-  const groups = chunks.map((chunk) => parseLines(chunk)).filter((group) => group.length > 0)
-  return { kind: 'panel', groups }
-}
-
-function parse(source: string): Block[] {
-  return parseLines(source.replace(/\r\n/g, '\n').split('\n'))
-}
-
-function parseLines(lines: string[]): Block[] {
-  const blocks: Block[] = []
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i]
-    const trimmed = line.trim()
-    if (!trimmed) continue
-
-    if (trimmed === ':::panel') {
-      const inner: string[] = []
-      i += 1
-      while (i < lines.length && lines[i].trim() !== ':::') {
-        inner.push(lines[i])
-        i += 1
-      }
-      blocks.push(parsePanel(inner))
-      continue
-    }
-
-    const heading = /^(#{2,4})\s+(.*)$/.exec(trimmed)
-    if (heading) {
-      const level = heading[1].length as 2 | 3 | 4
-      blocks.push({ kind: 'heading', level, text: heading[2].trim() })
-      continue
-    }
-
-    if (trimmed.startsWith('|')) {
-      const rows: string[][] = []
-      while (i < lines.length && lines[i].trim().startsWith('|')) {
-        rows.push(splitRow(lines[i].trim()))
-        i += 1
-      }
-      i -= 1
-      const isDivider = (row: string[]) => row.every((cell) => /^:?-{2,}:?$/.test(cell))
-      const body = rows.filter((row) => !isDivider(row))
-      if (body.length > 0) {
-        blocks.push({ kind: 'table', header: body[0], rows: body.slice(1) })
-      }
-      continue
-    }
-
-    const bullet = /^[-*]\s+(.*)$/.exec(trimmed)
-    const ordered = /^(\d+)\.\s+(.*)$/.exec(trimmed)
-    if (bullet || ordered) {
-      const isOrdered = Boolean(ordered)
-      const items: ListItem[] = []
-      while (i < lines.length) {
-        const next = lines[i].trim()
-        const b = /^[-*]\s+(.*)$/.exec(next)
-        const o = /^\d+\.\s+(.*)$/.exec(next)
-        const head = isOrdered ? o : b
-        if (!head) break
-        const descLines: string[] = []
-        i += 1
-        while (i < lines.length && /^\s{2,}\S/.test(lines[i])) {
-          descLines.push(lines[i].trim())
-          i += 1
-        }
-        items.push({
-          spans: parseInline(head[1].trim()),
-          desc: descLines.length > 0 ? parseInline(descLines.join('')) : null,
-        })
-      }
-      i -= 1
-      blocks.push({ kind: 'list', ordered: isOrdered, items })
-      continue
-    }
-
-    const paragraph: string[] = [trimmed]
-    while (i + 1 < lines.length) {
-      const next = lines[i + 1].trim()
-      if (
-        !next ||
-        next === ':::panel' ||
-        next.startsWith('|') ||
-        /^#{2,4}\s/.test(next) ||
-        /^[-*]\s/.test(next) ||
-        /^\d+\.\s/.test(next)
-      ) {
-        break
-      }
-      paragraph.push(next)
-      i += 1
-    }
-    blocks.push({ kind: 'paragraph', spans: parseInline(paragraph.join('')) })
-  }
-
-  return blocks
-}
-
-const blocks = computed(() => parse(props.text))
+const blocks = computed(() => parseProse(props.text))
 </script>
 
 <template>
   <div class="prose">
     <template v-for="(block, index) in blocks" :key="index">
-      <h3 v-if="block.kind === 'heading' && block.level === 2" class="prose-h2 display-title">
+      <h3
+        v-if="block.kind === 'heading' && block.level === 2"
+        :id="block.id"
+        class="prose-h2 display-title"
+      >
         {{ block.text }}
       </h3>
-      <h4 v-else-if="block.kind === 'heading' && block.level === 3" class="prose-h3">
+      <h4 v-else-if="block.kind === 'heading' && block.level === 3" :id="block.id" class="prose-h3">
         {{ block.text }}
       </h4>
-      <h5 v-else-if="block.kind === 'heading'" class="prose-h4">
+      <h5 v-else-if="block.kind === 'heading'" :id="block.id" class="prose-h4">
         {{ block.text }}
       </h5>
 
-      <p v-else-if="block.kind === 'paragraph'" class="prose-p">
+      <p
+        v-else-if="block.kind === 'paragraph'"
+        class="prose-p"
+        :class="{
+          'prose-back':
+            block.spans.length === 1 &&
+            block.spans[0].kind === 'link' &&
+            block.spans[0].href.startsWith('#'),
+        }"
+      >
         <template v-for="(part, partIndex) in block.spans" :key="partIndex">
           <strong v-if="part.kind === 'bold'">{{ part.text }}</strong>
           <span v-else-if="part.kind === 'cite'" class="prose-cite">{{ part.text }}</span>
@@ -159,8 +43,24 @@ const blocks = computed(() => parse(props.text))
             v-else-if="part.kind === 'link'"
             class="prose-link"
             :href="part.href"
-            target="_blank"
-            rel="noopener noreferrer"
+            :target="part.href.startsWith('#') ? undefined : '_blank'"
+            :rel="part.href.startsWith('#') ? undefined : 'noopener noreferrer'"
+            >{{ part.text }}</a
+          >
+          <template v-else>{{ part.text }}</template>
+        </template>
+      </p>
+
+      <p v-else-if="block.kind === 'note'" class="prose-note">
+        <template v-for="(part, partIndex) in block.spans" :key="partIndex">
+          <strong v-if="part.kind === 'bold'">{{ part.text }}</strong>
+          <span v-else-if="part.kind === 'cite'" class="prose-cite">{{ part.text }}</span>
+          <a
+            v-else-if="part.kind === 'link'"
+            class="prose-link"
+            :href="part.href"
+            :target="part.href.startsWith('#') ? undefined : '_blank'"
+            :rel="part.href.startsWith('#') ? undefined : 'noopener noreferrer'"
             >{{ part.text }}</a
           >
           <template v-else>{{ part.text }}</template>
@@ -199,11 +99,66 @@ const blocks = computed(() => parse(props.text))
         </template>
       </div>
 
+      <!-- 原页的人物／作品资料栏：左侧小图＋右侧文字，标签＋彩色人名抬头 -->
+      <div
+        v-else-if="block.kind === 'profile'"
+        class="prose-profile"
+        :class="block.variant === 'plain' ? 'is-plain' : 'is-framed'"
+      >
+        <div
+          v-for="(seg, segIndex) in block.segments"
+          :key="segIndex"
+          class="profile-seg"
+          :class="{ 'is-first': segIndex === 0 }"
+        >
+          <p v-if="seg.label || seg.name" class="profile-head">
+            <span v-if="seg.label" class="profile-label">{{ seg.label }}</span>
+            <span v-if="seg.name" class="profile-name">{{ seg.name }}</span>
+          </p>
+          <div class="profile-body">
+            <img
+              v-if="seg.image"
+              class="profile-img"
+              :src="seg.image"
+              :alt="seg.name || seg.label || ''"
+              :style="seg.width ? { width: seg.width + 'px' } : undefined"
+              loading="lazy"
+            />
+            <div class="profile-text">
+              <p v-for="(para, paraIndex) in seg.paragraphs" :key="paraIndex">
+                <template v-for="(part, partIndex) in parseInline(para)" :key="partIndex">
+                  <strong v-if="part.kind === 'bold'">{{ part.text }}</strong>
+                  <span v-else-if="part.kind === 'cite'" class="prose-cite">{{ part.text }}</span>
+                  <a
+                    v-else-if="part.kind === 'link'"
+                    class="prose-link"
+                    :href="part.href"
+                    :target="part.href.startsWith('#') ? undefined : '_blank'"
+                    :rel="part.href.startsWith('#') ? undefined : 'noopener noreferrer'"
+                    >{{ part.text }}</a
+                  >
+                  <template v-else>{{ part.text }}</template>
+                </template>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <ProseList
         v-else-if="block.kind === 'list'"
         :ordered="block.ordered"
         :items="block.items"
       />
+
+      <figure
+        v-else-if="block.kind === 'figure'"
+        class="prose-figure"
+        :style="block.width ? { maxWidth: block.width + 'px' } : undefined"
+      >
+        <img :src="block.src" :alt="block.caption" loading="lazy" />
+        <figcaption v-if="block.caption">{{ block.caption }}</figcaption>
+      </figure>
 
       <div v-else-if="block.kind === 'table'" class="prose-table-wrap">
         <table class="prose-table">
@@ -249,6 +204,13 @@ const blocks = computed(() => parse(props.text))
   margin-top: 0;
 }
 
+/* 目录锚点跳转时给标题留出上边距，不要贴到视口顶部 */
+.prose-h2,
+.prose-h3,
+.prose-h4 {
+  scroll-margin-top: 18px;
+}
+
 /* 二级小标题：同字体系，比正文重一档 */
 .prose-h3 {
   font-family: var(--font-display);
@@ -281,6 +243,27 @@ const blocks = computed(() => parse(props.text))
 .prose-p strong {
   color: var(--color-accent);
   font-weight: 600;
+}
+
+/* 原文的 ※ 脚注：小字说明，和被注段落贴在一起 */
+.prose-note {
+  margin: -6px 0 16px;
+  padding-left: 10px;
+  border-left: 2px solid var(--color-frame);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--color-muted);
+}
+
+.prose-note strong {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+/* 原文每节末尾的「インデックスへ▲」：回到访谈目录（靠左，避开右下看板娘） */
+.prose-back {
+  margin: 6px 0 26px;
+  font-size: 12.5px;
 }
 
 /* 原文行尾的书店来源小标，做成浅色胶囊 */
@@ -360,6 +343,130 @@ const blocks = computed(() => parse(props.text))
   margin-top: 8px;
 }
 
+/* 原文插在问答之间的配图：按原比例居中，图注压在下方 */
+.prose-figure {
+  margin: 20px auto 24px;
+  max-width: 560px;
+  text-align: center;
+}
+
+.prose-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+  box-shadow: 0 4px 18px rgba(59, 42, 51, 0.1);
+}
+
+.prose-figure figcaption {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* 原页 prf_box：外框＋小图靠左、文字靠右；标签小字在前，姓名大号强调色在后 */
+.prose-profile {
+  margin: 20px 0 24px;
+  padding: 12px 14px 6px;
+  border: 2px solid var(--color-accent);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.prose-profile.is-plain {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.profile-seg {
+  padding-bottom: 8px;
+}
+
+.profile-seg + .profile-seg {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-frame);
+}
+
+.profile-head {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.profile-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
+}
+
+.profile-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-accent);
+}
+
+.profile-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.profile-img {
+  flex: none;
+  width: 120px;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(59, 42, 51, 0.08);
+}
+
+.profile-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--color-text);
+}
+
+.profile-text p {
+  margin: 0 0 8px;
+}
+
+.profile-text p:last-child {
+  margin-bottom: 0;
+}
+
+.profile-text strong {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .prose-profile {
+    padding: 10px 12px 4px;
+  }
+
+  .profile-name {
+    font-size: 17px;
+  }
+
+  .profile-img {
+    width: 88px;
+  }
+
+  .profile-text {
+    font-size: 13px;
+  }
+}
+
 .prose-table-wrap {
   margin: 16px 0 22px;
   overflow-x: auto;
@@ -429,3 +536,5 @@ const blocks = computed(() => parse(props.text))
   }
 }
 </style>
+
+

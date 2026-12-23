@@ -1,0 +1,60 @@
+# UI 规范（改样式前必读）
+
+设计变量全在 `src/assets/base.css` 的 `:root`，容器与通用类在 `src/assets/main.css`。**新增页面先复用这些 token 与类，不要另起一套颜色/圆角/阴影。**
+
+## 1. Token
+
+| 变量 | 值 | 用途 |
+| --- | --- | --- |
+| `--color-bg` | `#fff7f9` | 页面底色 |
+| `--color-surface` | `#ffffff` | 卡片面 |
+| `--color-frame` | `#f6eef1` | 浅粉分隔块、胶囊底 |
+| `--color-accent` | `#b03d6e` | 强调色（标题线、链接、按钮） |
+| `--color-accent-soft` | `#d45d8d` | 次级强调 |
+| `--color-text` | `#3b2a33` | 正文 |
+| `--color-muted` | `#7a5a68` | 说明文字 |
+| `--radius-card` | `12px` | 卡片圆角 |
+| `--shadow-card` | `0 4px 16px rgba(59,42,51,.08)` | 卡片投影 |
+| `--font-display` | Noto Serif SC 等系统宋 | 标题（`.display-title`） |
+| `--font-body` | Noto Sans SC 等系统黑 | 正文 |
+| `--motion-duration` / `--motion-ease` | `.28s` / `cubic-bezier(.22,1,.36,1)` | 所有过渡；`prefers-reduced-motion` 下自动归零 |
+
+正文规格：桌面 15px / 行高 1.85，移动 14.5px / 1.8；阅读栏最宽 860px（`WorldArticleView` 的 `.article-page`）。
+
+## 2. 断点
+
+只有两个断点，别再加：
+
+- `@media (max-width: 800px)`：世界观页多列布局降列（地点组、文章网格改 1 列；角色网格改 `minmax(148px, 1fr)` 两列），关系图滑动提示出现。
+- `@media (max-width: 720px)`：正文与组件级微调（字号、内边距、资料栏小图 88px、看板娘 132×184）。
+
+## 3. 卡片网格（人物卡 / 文章卡 / 书目卡）
+
+- **行内等高**：网格默认 `stretch`，卡片 `height:100%`，文字块 `flex:1`。不要为了「紧凑」改成 `align-items:start`，那会让同一行卡片高低不齐。
+- **图片不贴边**：缩略图/立绘用 `top/left` 内缩 + `calc(100% - 2*inset)` + 圆角（桌面 12px / 移动 8px），不要 `inset:0` 满幅铺满。
+- **空占位**：没有素材时保留同尺寸空位，用 1px 虚线框 + 「档案未填」小字，保证整排齐平；不要压成窄条。
+- 卡片悬停只做 `translateY(-2px)` + 阴影加深，不加缩放。
+
+## 4. 排版规则
+
+- 卡片标题 15px + `text-wrap: pretty`；**不要** `balance`。
+- 中文长标题默认 `word-break: auto-phrase` 贪心排满；标题尾部年份括号加 `.title-year { white-space: nowrap }`。
+- 文章页 h1 例外：**不含冒号**的单句标题才加 `is-balanced`（`text-wrap: balance`），避免末行只剩两三个字；含冒号的「栏目：人名」标题必须贪心，否则 balance 会从人名中间断开。
+- 阅读栏宽 `.article-page { max-width: 720px }`（正文约 640px，一行 40 字上下），不要再放宽。
+- 禁止用 JS 逐字测量行盒来控折行，一律纯 CSS。
+- 目录锚点跳转的标题要 `scroll-margin-top: 18px`。
+
+## 5. 关系图
+
+- 容器 `.diagram-scroll` 横向滚动，`svg` 最小 720px；窄屏必须显示 `.diagram-hint` 那句滑动提示。
+- 点选节点后，无关的边与标签降到 16–18% 不透明度（`.relation-diagram.is-focused`），相关边 2px 强调色。
+
+## 6. 看板娘
+
+- `src/components/Live2dWidget.vue`，尺寸走 `--live2d-width/height`（300×430，移动 132×184）。
+- 会挡正文／立绘的路由（`read`、`world-article`、`world`）必须写进 `src/live2d/config.ts` 的 `hiddenRoutes`。世界观页 1060px 内容列在中宽屏上只剩约 180px 右侧留白，300px 宽的看板娘一定会压住第 5 张角色卡。
+- 移动端滚动时渐隐到 0.28，停 700ms 恢复；`pointer-events` 只在形象本体上开启。
+
+## 7. 自查
+
+改完在 1440 / 390 两个宽度各看一次：行是否等高、图是否贴边、文字是否被右下看板娘压住、横向是否溢出。

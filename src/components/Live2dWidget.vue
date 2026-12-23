@@ -25,6 +25,8 @@ const bubble = ref('')
 const hidden = ref(readBool(HIDDEN_KEY))
 const detail = ref(false)
 const failed = ref(false)
+/** 窄屏滚动时把看板娘压淡，别抢正文 */
+const scrolling = ref(false)
 /** 渲染状态，同时写到 data-state 上，方便排查线上加载问题 */
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
@@ -273,6 +275,17 @@ function onWindowResize() {
   layout()
 }
 
+let scrollTimer: number | undefined
+
+function onScroll() {
+  if (window.innerWidth > 720) return
+  if (!scrolling.value) scrolling.value = true
+  window.clearTimeout(scrollTimer)
+  scrollTimer = window.setTimeout(() => {
+    scrolling.value = false
+  }, 700)
+}
+
 onMounted(() => {
   if (hidden.value) return
 
@@ -303,6 +316,7 @@ onMounted(() => {
 
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('resize', onWindowResize)
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
 
 onBeforeUnmount(() => {
@@ -310,8 +324,10 @@ onBeforeUnmount(() => {
   window.clearTimeout(bubbleTimer)
   window.clearInterval(idleTimer)
   window.clearTimeout(idleHideTimer)
+  window.clearTimeout(scrollTimer)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('resize', onWindowResize)
+  window.removeEventListener('scroll', onScroll)
   resizeObserver?.disconnect()
   resizeObserver = null
   model.value?.destroy()
@@ -322,7 +338,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="visible" ref="widgetEl" class="live2d-widget" :style="widgetStyle" :data-state="state">
+  <div
+    v-if="visible"
+    ref="widgetEl"
+    class="live2d-widget"
+    :class="{ 'is-faded': scrolling }"
+    :style="widgetStyle"
+    :data-state="state"
+  >
     <div
       ref="hostEl"
       class="live2d-body"
@@ -356,6 +379,10 @@ onBeforeUnmount(() => {
   height: var(--live2d-height, 430px);
   pointer-events: none;
   transition: opacity 240ms ease;
+}
+
+.live2d-widget.is-faded {
+  opacity: 0.28;
 }
 
 .live2d-body {
@@ -463,16 +490,17 @@ onBeforeUnmount(() => {
 @media (max-width: 720px) {
   .live2d-widget {
     right: 4px;
-    width: 176px;
-    height: 250px;
+    bottom: 4px;
+    width: 132px;
+    height: 184px;
   }
 
   .live2d-bubble {
-    right: 8px;
+    right: 4px;
     top: auto;
     bottom: calc(100% - 6px);
-    width: 176px;
-    max-width: 200px;
+    width: 168px;
+    max-width: 60vw;
     font-size: 12px;
   }
 

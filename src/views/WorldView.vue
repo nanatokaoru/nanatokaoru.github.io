@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import CharacterDialog from '@/components/CharacterDialog.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { layoutRelationEdges, type LayoutEdge } from '@/data/relationLayout'
@@ -17,6 +17,43 @@ import {
 useDocumentTitle('世界观')
 
 const isDev = import.meta.env.DEV
+
+/** 顶部分区导航：滚动时高亮当前所在区块，避免「点了但不知道自己在哪」 */
+const SECTIONS = [
+  { id: 'world-analysis', label: '拆解与访谈' },
+  { id: 'world-map', label: '地图' },
+  { id: 'world-characters', label: '角色' },
+  { id: 'world-relations', label: '关系' },
+] as const
+
+const activeSection = ref('')
+let spyFrame = 0
+
+function updateActiveSection() {
+  spyFrame = 0
+  const probe = window.innerHeight * 0.32
+  let current = SECTIONS[0].id
+  for (const section of SECTIONS) {
+    const el = document.getElementById(section.id)
+    if (el && el.getBoundingClientRect().top - probe <= 0) current = section.id
+  }
+  activeSection.value = current
+}
+
+function onSpyScroll() {
+  if (spyFrame) return
+  spyFrame = requestAnimationFrame(updateActiveSection)
+}
+
+onMounted(() => {
+  updateActiveSection()
+  window.addEventListener('scroll', onSpyScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onSpyScroll)
+  if (spyFrame) cancelAnimationFrame(spyFrame)
+})
 
 const NODE_HALF_W = 60
 const NODE_HALF_H = 20
@@ -102,6 +139,12 @@ const placeGroups = computed(() => {
 function nodeClass(node: WorldNode) {
   return { 'is-selected': selected.value === node.id }
 }
+
+/** 收起状态下也让人看到这组里有什么，避免「这组是空的」错觉 */
+function previewOf(group: { items: { article: { title: string } }[] }) {
+  const titles = group.items.slice(0, 3).map((entry) => entry.article.title)
+  return group.items.length > 3 ? `${titles.join(' · ')} …` : titles.join(' · ')
+}
 </script>
 
 <template>
@@ -110,32 +153,38 @@ function nodeClass(node: WorldNode) {
       <RouterLink class="back muted" :to="{ name: 'home' }">返回首页</RouterLink>
       <h1 class="display-title">世界观</h1>
       <p class="lead muted">
-        草案。地图与角色整理自原作已确认的设定；上面十二篇原著拆解是对作品本身的分析。
+        草案。地图与角色整理自原作已确认的设定；上面的原著拆解与作者访谈，针对作品本身。
         <RouterLink v-if="isDev" class="edit-link" :to="{ name: 'world-edit' }">编辑设定</RouterLink>
       </p>
-      <nav class="sections" aria-label="世界观分区">
-        <a href="#world-analysis">原著拆解</a>
-        <a href="#world-map">地图</a>
-        <a href="#world-characters">角色</a>
-        <a href="#world-relations">关系</a>
-      </nav>
+    </nav>
+
+    <nav class="sections" aria-label="世界观分区">
+      <a
+        v-for="section in SECTIONS"
+        :key="section.id"
+        :href="`#${section.id}`"
+        :class="{ 'is-current': activeSection === section.id }"
+        :aria-current="activeSection === section.id ? 'true' : undefined"
+        >{{ section.label }}</a
+      >
     </nav>
 
     <section id="world-analysis" class="world-section">
-      <h2 class="section-title display-title">原著拆解</h2>
+      <h2 class="section-title display-title">原著拆解与访谈</h2>
       <p class="legend muted">
-        对甘詰留太《奈奈与薰的SM日记》原作的十二篇分析，先讲作品本身，再谈改编时该保留什么。
+        对甘詰留太《奈奈与薰的SM日记》原作的十二篇分析，先讲作品本身，再谈改编时该保留什么；最后一组是作者访谈摘录。
       </p>
       <div class="article-groups">
         <details
           v-for="(group, groupIndex) in WORLD_ARTICLE_GROUPS"
           :key="group.label"
           class="article-group"
-          :open="groupIndex === 0"
+          :open="groupIndex === 0 || groupIndex === WORLD_ARTICLE_GROUPS.length - 1"
         >
           <summary>
             <span class="group-heading display-title">{{ group.label }}</span>
             <span class="group-count muted">{{ group.items.length }} 篇</span>
+            <span class="group-preview muted">{{ previewOf(group) }}</span>
           </summary>
           <p class="group-note muted">{{ group.note }}</p>
           <div class="article-grid">
@@ -154,7 +203,8 @@ function nodeClass(node: WorldNode) {
         </details>
       </div>
       <p class="article-source muted">
-        整理自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于 {{ WORLD_ARTICLE_SOURCE.capturedAt }}。
+        前十二篇整理自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于
+        {{ WORLD_ARTICLE_SOURCE.capturedAt }}；采访篇摘录并翻译自 BookLive、HAREM、CCSX 等原访谈页。
       </p>
     </section>
 
@@ -169,7 +219,9 @@ function nodeClass(node: WorldNode) {
           height="576"
           loading="lazy"
         />
-        <figcaption class="muted">示意地图。下面按区域列出地点。</figcaption>
+        <figcaption class="muted">
+          示意图只画出东京与冲绳之间的航线；学校、车站等具体地点按区域列在下方。
+        </figcaption>
       </figure>
       <div class="place-groups">
         <div v-for="group in placeGroups" :key="group.area" class="place-group">
@@ -209,16 +261,16 @@ function nodeClass(node: WorldNode) {
             :key="c.id"
             type="button"
             class="character card"
-            :class="{ 'is-selected': selectedId === c.id }"
+            :class="{ 'is-selected': selectedId === c.id, 'is-placeholder': !c.portrait }"
             :aria-pressed="selectedId === c.id"
             @click="openCharacter(c.id)"
           >
-            <div class="portrait">
-              <img v-if="c.portrait" :src="c.portrait" :alt="c.name" />
-              <template v-else>
-                <span class="portrait-initial display-title">{{ c.name.slice(0, 1) }}</span>
-                <span class="portrait-note muted">待补充</span>
-              </template>
+            <div v-if="c.portrait" class="portrait">
+              <img :src="c.portrait" :alt="c.name" />
+            </div>
+            <div v-else class="portrait is-blank">
+              <span class="portrait-initial display-title" aria-hidden="true">{{ c.name.slice(0, 1) }}</span>
+              <span class="portrait-note muted">档案未填</span>
             </div>
             <div class="character-text">
               <span class="character-name display-title">{{ c.name }}</span>
@@ -237,6 +289,7 @@ function nodeClass(node: WorldNode) {
       <div class="diagram-scroll">
         <svg
           class="relation-diagram"
+          :class="{ 'is-focused': selected !== null }"
           :viewBox="diagram.viewBox"
           role="img"
           aria-label="人物关系有向图"
@@ -306,6 +359,7 @@ function nodeClass(node: WorldNode) {
           </g>
         </svg>
       </div>
+      <p class="diagram-hint muted">图可以左右滑动，点一个人看他的关系</p>
 
       <h3 class="list-title muted">关系列表</h3>
       <ul class="relation-list">
@@ -344,9 +398,16 @@ function nodeClass(node: WorldNode) {
 }
 
 .sections {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  padding: 10px 0 12px;
+  margin-bottom: 12px;
+  background: rgba(255, 247, 249, 0.92);
+  backdrop-filter: blur(6px);
 }
 
 .sections a {
@@ -363,9 +424,15 @@ function nodeClass(node: WorldNode) {
   background: rgba(176, 61, 110, 0.08);
 }
 
+.sections a.is-current {
+  color: var(--color-accent);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.32), var(--shadow-card);
+}
+
 .world-section {
   margin-bottom: 56px;
-  scroll-margin-top: 24px;
+  scroll-margin-top: 72px;
 }
 
 .section-title {
@@ -386,6 +453,7 @@ function nodeClass(node: WorldNode) {
 
 .article-group summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 10px;
   padding: 2px 0 8px;
@@ -429,6 +497,18 @@ function nodeClass(node: WorldNode) {
   margin: 0 0 14px 22px;
 }
 
+.group-preview {
+  display: none;
+  flex: 1 0 100%;
+  margin: 2px 0 0 22px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.article-group:not([open]) .group-preview {
+  display: block;
+}
+
 .article-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -463,11 +543,11 @@ function nodeClass(node: WorldNode) {
 
 .article-title {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.5;
   margin-top: 2px;
-  text-wrap: balance;
+  text-wrap: pretty;
   transition: color var(--motion-duration) ease;
 }
 
@@ -593,14 +673,17 @@ function nodeClass(node: WorldNode) {
   justify-content: center;
   gap: 6px;
   overflow: hidden;
-  background: var(--color-frame);
+  background: transparent;
 }
 
+/* 立绘不再贴到卡片边缘：左右与页头留 12px 内缩，底部与文字块自然相接 */
 .portrait img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 12px;
+  left: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 12px);
+  border-radius: 10px;
   object-fit: cover;
 }
 
@@ -614,7 +697,29 @@ function nodeClass(node: WorldNode) {
   font-size: 12px;
 }
 
+/* 没有立绘的角色：留同尺寸的空位，用虚线框标成「档案未填」，保证整排卡片齐平 */
+.portrait.is-blank {
+  background: transparent;
+}
+
+.portrait.is-blank::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  border: 1px dashed rgba(176, 61, 110, 0.26);
+  border-radius: 10px;
+  background: rgba(246, 238, 241, 0.45);
+}
+
+.portrait.is-blank > * {
+  position: relative;
+}
+
 .character-text {
+  flex: 1;
   padding: 10px 12px 14px;
 }
 
@@ -650,6 +755,13 @@ function nodeClass(node: WorldNode) {
   height: auto;
 }
 
+/* 窄屏：关系图比容器宽，给一句滑动提示 + 右侧渐隐暗示可以横向拖动 */
+.diagram-hint {
+  display: none;
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+
 .arrow-head {
   fill: var(--color-muted);
 }
@@ -682,6 +794,30 @@ function nodeClass(node: WorldNode) {
 
 .edge.is-active .arrow-head {
   fill: var(--color-accent);
+}
+
+/* 点选某人后，无关的线与节点退到背景，让相关关系一眼看出来 */
+.edge path,
+.edge-label,
+.node rect,
+.node text {
+  transition: opacity var(--motion-duration) ease, stroke var(--motion-duration) ease;
+}
+
+.relation-diagram.is-focused .edge:not(.is-active) path {
+  opacity: 0.16;
+}
+
+.relation-diagram.is-focused .edge-label:not(.is-active) {
+  opacity: 0.18;
+}
+
+.relation-diagram.is-focused .node:not(.is-selected) rect {
+  stroke-opacity: 0.12;
+}
+
+.relation-diagram.is-focused .node:not(.is-selected) text {
+  opacity: 0.45;
 }
 
 .node {
@@ -737,6 +873,68 @@ function nodeClass(node: WorldNode) {
 
   .article-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* 角色卡改两列，并压缩内边距，避免一列排下来拉出两万像素的长页 */
+  .character-grid {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 12px;
+  }
+
+  .character-text {
+    padding: 8px 10px 12px;
+  }
+
+  .character-name {
+    font-size: 15px;
+  }
+
+  .character-line {
+    min-height: 0;
+    font-size: 12.5px;
+  }
+
+  .portrait-initial {
+    font-size: 28px;
+  }
+
+  .portrait-note {
+    font-size: 11.5px;
+  }
+
+  .portrait img {
+    top: 8px;
+    left: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 8px);
+    border-radius: 8px;
+  }
+
+  .portrait.is-blank::before {
+    top: 8px;
+    right: 8px;
+    left: 8px;
+  }
+
+  .diagram-hint {
+    display: block;
+  }
+
+  /* 右缘渐隐，暗示图还能往右拖 */
+  .diagram-scroll {
+    position: relative;
+  }
+
+  .diagram-scroll::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 26px;
+    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--color-surface));
+    pointer-events: none;
   }
 }
 

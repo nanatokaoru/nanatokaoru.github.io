@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ProseContent from '@/components/ProseContent.vue'
+import { outlineOf, parseProse } from '@/components/prose'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import {
   WORLD_ARTICLES,
@@ -15,7 +16,9 @@ const slug = computed(() => String(route.params.slug ?? ''))
 const article = computed(() => findWorldArticle(slug.value))
 const neighbors = computed(() => articleNeighbors(slug.value))
 
-useDocumentTitle(() => (article.value ? `原著拆解 · ${article.value.title}` : '原著拆解'))
+useDocumentTitle(() =>
+  article.value ? `${article.value.kicker} · ${article.value.title}` : '原著拆解',
+)
 
 const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === slug.value))
 
@@ -23,6 +26,32 @@ const source = computed(() => article.value?.source ?? WORLD_ARTICLE_SOURCE)
 
 // 正文首行是原文的一级标题，页头已经展示过，渲染时去掉避免重复
 const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, ''))
+
+/** 长文目录：取二级/三级标题与自动锚点，最少三节才出目录 */
+const outline = computed(() => outlineOf(parseProse(bodyText.value), 3))
+const showOutline = computed(() => outline.value.length >= 3)
+
+/** 目录收起时露几个篇名，否则一条白条看着像空占位 */
+const tocPreview = computed(() =>
+  outline.value
+    .filter((item) => item.level === 2)
+    .slice(0, 3)
+    .map((item) => item.text)
+    .join(' · '),
+)
+
+/** 标题尾部的年份括号单独成块，窄屏换行时不会把人名切成两段 */
+const titleParts = computed(() => {
+  const raw = article.value?.title ?? ''
+  const matched = /^(.*?)\s*[（(](\d{4})[）)]$/.exec(raw)
+  return matched ? { main: matched[1], year: matched[2] } : { main: raw, year: '' }
+})
+
+/**
+ * 带冒号的长标题是「栏目 + 人名」结构，用 balance 会从人名中间断开，只能贪心排满；
+ * 不带冒号的单句标题可以 balance，避免末行只剩「么？」这种孤字。
+ */
+const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''))
 </script>
 
 <template>
@@ -41,9 +70,29 @@ const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\
             {{ String(index + 1).padStart(2, '0') }} / {{ String(WORLD_ARTICLES.length).padStart(2, '0') }}
           </span>
         </p>
-        <h1 class="display-title">{{ article.title }}</h1>
+        <h1 class="display-title" :class="{ 'is-balanced': canBalanceTitle }">
+          {{ titleParts.main
+          }}<span v-if="titleParts.year" class="title-year">（{{ titleParts.year }}）</span>
+        </h1>
         <p class="summary muted">{{ article.summary }}</p>
       </header>
+
+      <details v-if="showOutline" class="toc card" :open="outline.length <= 8">
+        <summary class="toc-summary">
+          <span class="toc-title display-title">目录</span>
+          <span class="toc-count muted">{{ outline.length }} 节</span>
+          <span class="toc-preview muted">{{ tocPreview }}</span>
+        </summary>
+        <ol class="toc-list">
+          <li
+            v-for="item in outline"
+            :key="item.id"
+            :class="{ 'is-sub': item.level === 3 }"
+          >
+            <a :href="`#${item.id}`">{{ item.text }}</a>
+          </li>
+        </ol>
+      </details>
 
       <article class="article-body card">
         <ProseContent :text="bodyText" />
@@ -69,9 +118,16 @@ const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\
       </nav>
 
       <footer class="source muted">
-        整理自对话记录「{{ source.title }}」，摘录于 {{ source.capturedAt }}，
-        <a :href="source.url" target="_blank" rel="noopener noreferrer">查看原始分享</a>。
-        文字为原对话的整理誊录，仅作阅读与改编参考。
+        <template v-if="source.kind === 'excerpt'">
+          摘录并翻译自「{{ source.title }}」，译文整理于 {{ source.capturedAt }}，
+          <a :href="source.url" target="_blank" rel="noopener noreferrer">查看原文</a>。
+          按原文顺序摘译，供阅读理解，不作商业使用。
+        </template>
+        <template v-else>
+          整理自对话记录「{{ source.title }}」，摘录于 {{ source.capturedAt }}，
+          <a :href="source.url" target="_blank" rel="noopener noreferrer">查看原始分享</a>。
+          文字为原对话的整理誊录，仅作阅读与改编参考。
+        </template>
       </footer>
     </template>
 
@@ -84,9 +140,9 @@ const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\
 </template>
 
 <style scoped>
-/* 长文收窄成阅读栏，行宽控制在 40 字上下 */
+/* 长文收窄成阅读栏：正文约 640px，中文一行 40 字左右 */
 .article-page {
-  max-width: 860px;
+  max-width: 720px;
 }
 
 .top {
@@ -121,13 +177,110 @@ const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\
   font-size: clamp(25px, 3.6vw, 34px);
   line-height: 1.35;
   margin-bottom: 12px;
+  /* 默认贪心排满（先把第一行填满），断点落在标点后，不切人名 */
+  word-break: auto-phrase;
+}
+
+/* 单句标题（无冒号）才允许 balance，避免末行只剩两三个字 */
+.article-head h1.is-balanced {
   text-wrap: balance;
+}
+
+/* 长文目录：收起时只有一行，展开后按章节列出 */
+.toc {
+  margin: 0 0 18px;
+  padding: 0 18px;
+}
+
+.toc-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.toc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.toc-summary::before {
+  content: '▸';
+  flex: none;
+  color: var(--color-accent);
+  font-size: 11px;
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+
+.toc[open] .toc-summary::before {
+  transform: rotate(90deg);
+}
+
+/* 收起时只露前三个篇名，展开后完全隐藏 */
+.toc-preview {
+  display: none;
+  flex: 1 0 100%;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.toc:not([open]) .toc-preview {
+  display: block;
+}
+
+.toc-title {
+  font-size: 15px;
+}
+
+.toc-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-list {
+  margin: 0 0 14px;
+  padding: 0 0 0 20px;
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.toc-list a {
+  color: var(--color-text);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+}
+
+.toc-list a:hover {
+  color: var(--color-accent);
+  border-bottom-color: rgba(176, 61, 110, 0.4);
+}
+
+.toc-list li.is-sub {
+  margin-left: 14px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+.toc-list li.is-sub a {
+  color: var(--color-muted);
 }
 
 .summary {
   font-size: 14px;
   line-height: 1.8;
   max-width: 40em;
+  /* 与标题同一套断行策略：先排满再折行，标点不留在行首 */
+  word-break: auto-phrase;
+}
+
+.title-year {
+  white-space: nowrap;
 }
 
 .article-body {

@@ -1,0 +1,59 @@
+# AGENTS.md
+
+给在本仓库工作的 AI 代理（以及新加入的人）的作业说明。**动手前先读完这一页**，再按需读 `docs/agent/` 下的三份细则。
+
+- 站点：《奈奈与薰的SM日记》读者站，Vue 3.5 + Vite 6 + TypeScript，纯静态（GitHub Pages）。
+- 线上：<https://nanatokaoru.github.io/>　仓库是本目录。
+- 内容语言：简体中文；正文引用日文原文时保留原文用「」括起。
+
+## 1. 常用命令
+
+```sh
+node node_modules/vite/bin/vite.js dev        # 开发（含 /config、/world/edit 调试路由）
+node node_modules/vite/bin/vite.js build      # 构建，约 30–40s，dist/ 含 4GB 漫画图
+node node_modules/vitest/vitest.mjs run       # 单元测试，17 文件 / 90 项，约 9s
+node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort
+```
+
+`npm run build` 会先跑 `vue-tsc`（更慢）。改完前端至少要过 **build + vitest** 两关；改 `.vue` 模板或数据后建议再按第 6 节截图自查。
+
+## 2. 目录地图
+
+| 路径 | 作用 |
+| --- | --- |
+| `src/views/` | 页面级组件：`HomeView` `PartView` `GalleryView` `ReadView` `WorldView` `WorldArticleView` |
+| `src/components/` | 复用组件；`ProseContent.vue` + `prose.ts` 是正文渲染与解析的唯一入口 |
+| `src/data/` | 纯数据与查询函数：`world.ts`（人物/地点/关系）、`world-analysis.json`（拆解与访谈正文）、`worldAnalysis.ts`、`catalog.ts`、`volumeBiblio.ts` |
+| `src/live2d/config.ts` | 看板娘尺寸、台词、`hiddenRoutes` |
+| `src/router/index.ts` | 路由表；`/config`、`/world/edit` 只在 DEV 存在 |
+| `src/assets/base.css` | 设计变量（颜色 / 圆角 / 阴影 / 字体 / 动效时长），**改样式前先看这里** |
+| `public/image/` | 站内图片；访谈配图按 `public/image/interview/<slug>/` 一个目录一篇 |
+| `docs/agent/` | 给代理的细则：正文语法、UI 规范、部署 |
+
+## 3. 五条硬规则
+
+1. **摘录不改写。** 采访与拆解是原文的完整翻译/誊录，禁止摘要、缩写、重排语序；原文的编号（(1)–(23)）、小标题、脚注 `※1`、资料栏、`回到目录` 都要保留。
+2. **配图一张不漏。** 原页出现的图（含脚注里的小封面）按原位置插入；同一 URL 的重复图只留一处。
+3. **版式能复用就复用。** 边框面板、层间箭头、资料栏、脚注、图注、来源胶囊都有现成语法（见 `docs/agent/prose-syntax.md`），不要压平成普通段落。
+4. **排版只许纯 CSS。** 禁止用 JS 逐字测量行盒来控折行；`text-wrap: balance` 只用于短标签，卡片与长标题不用它。
+5. **先预览后推送。** 改完先本地 build + 预览（必要时开 frp 隧道）给用户看，**用户确认后**才推远端；见 `docs/agent/deploy.md`。
+
+## 4. 内容改动的最小路径
+
+- 新增一篇拆解/访谈：往 `src/data/world-analysis.json` 的 `articles` 尾部追加一条，`slug` 唯一、`kind` 为 `"excerpt"`（访谈）或省略（拆解），并补 `source`；卡片列表、前后篇、分组会自动更新。
+- 世界观页的第三组「采访 · 作者与作品自述」按 `GROUP_BOUNDS` 从第 13 篇起自动归入。
+- 人物设定：`src/data/world.ts` 的 `WORLD_CHARACTERS`（无立绘的条目只写名字与一句简介，页面会渲染成虚线「档案未填」占位）。
+- 单测在 `src/data/__tests__/`，断言顺序/条数/来源，加内容时同步改。
+
+## 5. 已知坑
+
+- **登录墙页面**：BookLive 之类的访谈页，`web_fetch` 只能拿到截断正文；要用已登录的浏览器标签读 DOM 全文。
+- **`text-wrap: balance` 会切人名**：中文长标题用 `word-break: auto-phrase`，标题尾部的「（2011）」这类括号用 `.title-year` 单独 `nowrap`。
+- **看板娘遮挡**：阅读页与文章页必须在 `live2dConfig.hiddenRoutes` 里；移动端 132×184，滚动时渐隐。
+- **角色卡**：网格必须行内等高（`height:100%` + 文字块 `flex:1`），立绘要内缩 12px 加圆角，不能贴卡片边。
+- **截图核验**：`chrome --headless --screenshot --window-size` 得到的窄屏图不可信，要用 CDP `Emulation.setDeviceMetricsOverride` + `Page.captureScreenshot`；全白图多半是 `page-enter-*` 过渡类残留。
+- **推送**：直连 `github.com:443` 不通，只能走 Git Data API（见 deploy 文档）。
+
+## 6. 交付自检
+
+1. `vitest run` 全绿；2. `vite build` 成功；3. 1440 与 390 两个宽度各看一遍改动页（`/world`、`/world/article/<slug>`）；4. 只 `git add` 本次真正改动的文件（工作区常有无关脏文件，禁止 `git add -A`）。

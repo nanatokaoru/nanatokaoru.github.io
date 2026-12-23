@@ -2,6 +2,8 @@
 
 《奈奈与薰的SM日记》在线阅读站（Vue 3 + Vite，GitHub Pages 自动部署）。
 
+> 在本仓库动手（人或 AI）先读 [AGENTS.md](./AGENTS.md)；正文语法、UI 规范、构建与推送分别见 `docs/agent/prose-syntax.md`、`docs/agent/ui-conventions.md`、`docs/agent/deploy.md`。
+
 ## 看板娘（Live2D）
 
 右下角的看板娘由 `src/components/Live2dWidget.vue` 渲染，用 [pixi-live2d-display](https://github.com/guansss/pixi-live2d-display) 加载 Cubism 3/4 模型：

@@ -20,8 +20,8 @@ export const live2dConfig = {
   /** 呼吸、待机动作的组名 */
   idleMotionGroup: 'Idle',
 
-  /** 这些路由下不显示看板娘（阅读页铺满视口，别挡漫画） */
-  hiddenRoutes: ['read'] as string[],
+  /** 这些路由下不显示看板娘（阅读页铺满视口；文章页、世界观页正文与立绘优先，别挡内容） */
+  hiddenRoutes: ['read', 'world-article', 'world'] as string[],
 
   /** 展示尺寸（CSS 像素），窄屏会在样式里等比缩小 */
   width: 300,
