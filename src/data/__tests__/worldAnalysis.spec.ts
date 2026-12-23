@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { WORLD_ARTICLES, WORLD_ARTICLE_SOURCE, articleNeighbors, findWorldArticle } from '../worldAnalysis'
+import { WORLD_ARTICLE_GROUPS, WORLD_ARTICLES, WORLD_ARTICLE_SOURCE, articleNeighbors, findWorldArticle } from '../worldAnalysis'
 
 describe('worldAnalysis', () => {
   it('keeps the original-work articles in reading order', () => {
@@ -40,6 +40,15 @@ describe('worldAnalysis', () => {
     expect(articleNeighbors('gushi-jiegou').next?.slug).toBe('san-pianzhang')
     expect(articleNeighbors('jieju-shijianxian').next).toBeUndefined()
     expect(articleNeighbors('nana').prev?.slug).toBe('xinli-jiegou')
+  })
+
+  it('splits the list into two collapsible groups without losing any article', () => {
+    const flat = WORLD_ARTICLE_GROUPS.flatMap((group) => group.items)
+    expect(flat.map((entry) => entry.article.slug)).toEqual(WORLD_ARTICLES.map((a) => a.slug))
+    expect(flat.map((entry) => entry.ordinal)).toEqual(
+      WORLD_ARTICLES.map((_, index) => index + 1),
+    )
+    expect(WORLD_ARTICLE_GROUPS).toHaveLength(2)
   })
 
   it('records where the text came from', () => {

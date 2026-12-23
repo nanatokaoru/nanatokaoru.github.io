@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import CharacterDialog from '@/components/CharacterDialog.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { layoutRelationEdges, type LayoutEdge } from '@/data/relationLayout'
-import { WORLD_ARTICLES, WORLD_ARTICLE_SOURCE } from '@/data/worldAnalysis'
+import { WORLD_ARTICLE_GROUPS, WORLD_ARTICLE_SOURCE } from '@/data/worldAnalysis'
 import {
   WORLD_CHARACTERS,
   WORLD_GROUPS,
@@ -126,18 +126,32 @@ function nodeClass(node: WorldNode) {
       <p class="legend muted">
         对甘詰留太《奈奈与薰的SM日记》原作的十二篇分析，先讲作品本身，再谈改编时该保留什么。
       </p>
-      <div class="article-grid">
-        <RouterLink
-          v-for="(article, index) in WORLD_ARTICLES"
-          :key="article.slug"
-          class="article-card card"
-          :to="{ name: 'world-article', params: { slug: article.slug } }"
+      <div class="article-groups">
+        <details
+          v-for="(group, groupIndex) in WORLD_ARTICLE_GROUPS"
+          :key="group.label"
+          class="article-group"
+          :open="groupIndex === 0"
         >
-          <span class="article-ordinal muted">{{ String(index + 1).padStart(2, '0') }}</span>
-          <span class="article-kicker muted">{{ article.kicker }}</span>
-          <span class="article-title display-title">{{ article.title }}</span>
-          <span class="article-summary muted">{{ article.summary }}</span>
-        </RouterLink>
+          <summary>
+            <span class="group-heading display-title">{{ group.label }}</span>
+            <span class="group-count muted">{{ group.items.length }} 篇</span>
+          </summary>
+          <p class="group-note muted">{{ group.note }}</p>
+          <div class="article-grid">
+            <RouterLink
+              v-for="entry in group.items"
+              :key="entry.article.slug"
+              class="article-card card"
+              :to="{ name: 'world-article', params: { slug: entry.article.slug } }"
+            >
+              <span class="article-ordinal muted">{{ String(entry.ordinal).padStart(2, '0') }}</span>
+              <span class="article-kicker muted">{{ entry.article.kicker }}</span>
+              <span class="article-title display-title">{{ entry.article.title }}</span>
+              <span class="article-summary muted">{{ entry.article.summary }}</span>
+            </RouterLink>
+          </div>
+        </details>
       </div>
       <p class="article-source muted">
         整理自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于 {{ WORLD_ARTICLE_SOURCE.capturedAt }}。
@@ -360,6 +374,61 @@ function nodeClass(node: WorldNode) {
 }
 
 /* Analysis */
+.article-groups {
+  display: grid;
+  gap: 18px;
+}
+
+.article-group {
+  border-top: 1px solid var(--color-frame);
+  padding-top: 14px;
+}
+
+.article-group summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0 8px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.article-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.article-group summary::before {
+  content: '▸';
+  flex: none;
+  color: var(--color-accent);
+  font-size: 12px;
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+
+.article-group[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.article-group summary:hover .group-heading {
+  color: var(--color-accent);
+}
+
+.group-heading {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.group-count {
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.group-note {
+  font-size: 13px;
+  margin: 0 0 14px 22px;
+}
+
 .article-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
