@@ -1,5 +1,11 @@
 import raw from './world-analysis.json'
 
+export interface ArticleSource {
+  title: string
+  url: string
+  capturedAt: string
+}
+
 export interface WorldArticle {
   /** 路由 /world/article/:slug 用的标识。 */
   slug: string
@@ -9,6 +15,8 @@ export interface WorldArticle {
   summary: string
   /** 正文，轻量 Markdown 子集：## / ### / #### 标题、- 列表、1. 列表、| 表格、**加粗**。 */
   body: string
+  /** 摘自哪一次对话；缺省时用全局来源。 */
+  source?: ArticleSource
 }
 
 export const WORLD_ARTICLE_SOURCE = {

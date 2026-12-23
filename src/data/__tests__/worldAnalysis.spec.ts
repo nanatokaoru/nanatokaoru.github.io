@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { WORLD_ARTICLES, WORLD_ARTICLE_SOURCE, articleNeighbors, findWorldArticle } from '../worldAnalysis'
 
 describe('worldAnalysis', () => {
-  it('keeps the six original-work articles in reading order', () => {
+  it('keeps the original-work articles in reading order', () => {
     expect(WORLD_ARTICLES.map((a) => a.slug)).toEqual([
       'yuanzhu-chaijie',
       'guanxi-yanbian',
@@ -10,6 +10,12 @@ describe('worldAnalysis', () => {
       'nana',
       'kaoru',
       'gushi-jiegou',
+      'san-pianzhang',
+      'last-year',
+      'di4juan',
+      'gengke',
+      'xushi-neihe',
+      'jieju-shijianxian',
     ])
     expect(new Set(WORLD_ARTICLES.map((a) => a.slug)).size).toBe(WORLD_ARTICLES.length)
   })
@@ -31,7 +37,8 @@ describe('worldAnalysis', () => {
   it('walks neighbouring articles', () => {
     expect(articleNeighbors('yuanzhu-chaijie').prev).toBeUndefined()
     expect(articleNeighbors('yuanzhu-chaijie').next?.slug).toBe('guanxi-yanbian')
-    expect(articleNeighbors('gushi-jiegou').next).toBeUndefined()
+    expect(articleNeighbors('gushi-jiegou').next?.slug).toBe('san-pianzhang')
+    expect(articleNeighbors('jieju-shijianxian').next).toBeUndefined()
     expect(articleNeighbors('nana').prev?.slug).toBe('xinli-jiegou')
   })
 

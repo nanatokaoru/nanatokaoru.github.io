@@ -19,6 +19,8 @@ useDocumentTitle(() => (article.value ? `原著拆解 · ${article.value.title}`
 
 const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === slug.value))
 
+const source = computed(() => article.value?.source ?? WORLD_ARTICLE_SOURCE)
+
 // 正文首行是原文的一级标题，页头已经展示过，渲染时去掉避免重复
 const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, ''))
 </script>
@@ -67,8 +69,8 @@ const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\
       </nav>
 
       <footer class="source muted">
-        整理自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于 {{ WORLD_ARTICLE_SOURCE.capturedAt }}，
-        <a :href="WORLD_ARTICLE_SOURCE.url" target="_blank" rel="noopener noreferrer">查看原始分享</a>。
+        整理自对话记录「{{ source.title }}」，摘录于 {{ source.capturedAt }}，
+        <a :href="source.url" target="_blank" rel="noopener noreferrer">查看原始分享</a>。
         文字为原对话的整理誊录，仅作阅读与改编参考。
       </footer>
     </template>

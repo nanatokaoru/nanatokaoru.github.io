@@ -110,7 +110,7 @@ function nodeClass(node: WorldNode) {
       <RouterLink class="back muted" :to="{ name: 'home' }">返回首页</RouterLink>
       <h1 class="display-title">世界观</h1>
       <p class="lead muted">
-        草案。地图与角色整理自原作已确认的设定；上面六篇原著拆解是对作品本身的分析。
+        草案。地图与角色整理自原作已确认的设定；上面十二篇原著拆解是对作品本身的分析。
         <RouterLink v-if="isDev" class="edit-link" :to="{ name: 'world-edit' }">编辑设定</RouterLink>
       </p>
       <nav class="sections" aria-label="世界观分区">
@@ -124,7 +124,7 @@ function nodeClass(node: WorldNode) {
     <section id="world-analysis" class="world-section">
       <h2 class="section-title display-title">原著拆解</h2>
       <p class="legend muted">
-        对甘詰留太《奈奈与薰的SM日记》原作的六篇分析，先讲作品本身，再谈改编时该保留什么。
+        对甘詰留太《奈奈与薰的SM日记》原作的十二篇分析，先讲作品本身，再谈改编时该保留什么。
       </p>
       <div class="article-grid">
         <RouterLink
