@@ -368,8 +368,8 @@ function nodeClass(node: WorldNode) {
 
 .article-card {
   display: grid;
-  gap: 8px;
-  padding: 20px;
+  gap: 6px;
+  padding: 18px 20px 20px;
   align-content: start;
   transition:
     transform var(--motion-duration) var(--motion-ease),
@@ -384,19 +384,26 @@ function nodeClass(node: WorldNode) {
 .article-ordinal {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
 }
 
 .article-kicker {
   font-size: 13px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .article-title {
+  font-family: var(--font-display);
   font-size: 17px;
+  font-weight: 700;
   line-height: 1.5;
-  color: var(--color-accent);
+  margin-top: 2px;
   text-wrap: balance;
+  transition: color var(--motion-duration) ease;
+}
+
+.article-card:hover .article-title {
+  color: var(--color-accent);
 }
 
 .article-summary {

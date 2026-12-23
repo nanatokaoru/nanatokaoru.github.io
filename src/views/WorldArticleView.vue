@@ -18,6 +18,9 @@ const neighbors = computed(() => articleNeighbors(slug.value))
 useDocumentTitle(() => (article.value ? `原著拆解 · ${article.value.title}` : '原著拆解'))
 
 const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === slug.value))
+
+// 正文首行是原文的一级标题，页头已经展示过，渲染时去掉避免重复
+const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*##\s+[^\n]*\n+/, ''))
 </script>
 
 <template>
@@ -41,7 +44,7 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
       </header>
 
       <article class="article-body card">
-        <ProseContent :text="article.body" />
+        <ProseContent :text="bodyText" />
       </article>
 
       <nav class="pager" aria-label="前后篇">
@@ -64,7 +67,7 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
       </nav>
 
       <footer class="source muted">
-        改写自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于 {{ WORLD_ARTICLE_SOURCE.capturedAt }}，
+        整理自对话记录「{{ WORLD_ARTICLE_SOURCE.title }}」，摘录于 {{ WORLD_ARTICLE_SOURCE.capturedAt }}，
         <a :href="WORLD_ARTICLE_SOURCE.url" target="_blank" rel="noopener noreferrer">查看原始分享</a>。
         文字为原对话的整理誊录，仅作阅读与改编参考。
       </footer>
@@ -79,8 +82,13 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
 </template>
 
 <style scoped>
+/* 长文收窄成阅读栏，行宽控制在 40 字上下 */
+.article-page {
+  max-width: 860px;
+}
+
 .top {
-  margin-bottom: 28px;
+  margin-bottom: 26px;
 }
 
 .back {
@@ -89,51 +97,53 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
 }
 
 .article-head {
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 
 .kicker {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
   font-size: 13px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   margin-bottom: 10px;
 }
 
 .ordinal {
   font-variant-numeric: tabular-nums;
+  font-size: 12px;
   opacity: 0.7;
 }
 
 .article-head h1 {
-  font-size: clamp(26px, 4vw, 36px);
-  line-height: 1.4;
+  font-size: clamp(25px, 3.6vw, 34px);
+  line-height: 1.35;
   margin-bottom: 12px;
+  text-wrap: balance;
 }
 
 .summary {
   font-size: 14px;
   line-height: 1.8;
-  max-width: 62ch;
+  max-width: 40em;
 }
 
 .article-body {
-  padding: 30px clamp(18px, 4vw, 44px) 34px;
+  padding: 32px clamp(20px, 4vw, 40px) 34px;
 }
 
 .pager {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-  margin-top: 28px;
+  gap: 14px;
+  margin-top: 24px;
 }
 
 .pager-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px;
+  gap: 5px;
+  padding: 15px 18px;
   transition:
     transform var(--motion-duration) var(--motion-ease),
     box-shadow var(--motion-duration) ease;
@@ -144,23 +154,19 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
   box-shadow: 0 14px 28px rgba(59, 42, 51, 0.12);
 }
 
-.pager-item.is-next {
-  text-align: right;
-}
-
 .pager-label {
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 .pager-title {
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.5;
   color: var(--color-accent);
 }
 
 .source {
-  margin-top: 30px;
+  margin-top: 26px;
   font-size: 12.5px;
   line-height: 1.8;
 }
@@ -193,10 +199,6 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
 
   .pager {
     grid-template-columns: 1fr;
-  }
-
-  .pager-item.is-next {
-    text-align: left;
   }
 }
 

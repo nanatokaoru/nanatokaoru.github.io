@@ -165,37 +165,54 @@ const blocks = computed(() => parse(props.text))
 
 <style scoped>
 .prose {
-  font-size: 15.5px;
-  line-height: 1.9;
+  font-size: 15px;
+  line-height: 1.85;
   color: var(--color-text);
 }
 
+/* 一级小标题：左边一条粉线做分段，和站内 .section-title 的字形一致 */
 .prose-h2 {
-  font-size: 23px;
-  line-height: 1.5;
-  margin: 44px 0 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--color-frame);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 38px 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-accent);
+  text-wrap: balance;
 }
 
 .prose-h2:first-child {
   margin-top: 0;
 }
 
+/* 二级小标题：同字体系，比正文重一档 */
 .prose-h3 {
-  font-size: 18px;
-  margin: 30px 0 10px;
-  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 26px 0 8px;
+  color: var(--color-text);
+  text-wrap: balance;
 }
 
+/* 三级小标题：当成文内标签，弱化处理 */
 .prose-h4 {
-  font-size: 16px;
-  margin: 22px 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  margin: 20px 0 6px;
   color: var(--color-muted);
 }
 
 .prose-p {
-  margin: 0 0 14px;
+  margin: 0 0 13px;
+}
+
+.prose-h2 + .prose-p,
+.prose-h3 + .prose-p,
+.prose-h4 + .prose-p {
+  margin-top: 0;
 }
 
 .prose-p strong,
@@ -205,14 +222,18 @@ const blocks = computed(() => parse(props.text))
 }
 
 .prose-list {
-  margin: 0 0 16px;
-  padding-left: 1.4em;
+  margin: 0 0 15px;
+  padding-left: 1.25em;
   display: grid;
-  gap: 6px;
+  gap: 5px;
+}
+
+.prose-list li::marker {
+  color: var(--color-accent);
 }
 
 .prose-table-wrap {
-  margin: 18px 0 24px;
+  margin: 16px 0 22px;
   overflow-x: auto;
   background: var(--color-surface);
   border-radius: var(--radius-card);
@@ -222,8 +243,8 @@ const blocks = computed(() => parse(props.text))
 .prose-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.7;
 }
 
 .prose-table th,
@@ -237,7 +258,9 @@ const blocks = computed(() => parse(props.text))
 .prose-table th {
   background: var(--color-frame);
   color: var(--color-muted);
+  font-size: 12.5px;
   font-weight: 600;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -247,13 +270,19 @@ const blocks = computed(() => parse(props.text))
 
 @media (max-width: 720px) {
   .prose {
-    font-size: 15px;
-    line-height: 1.85;
+    font-size: 14.5px;
+    line-height: 1.8;
   }
 
   .prose-h2 {
-    font-size: 20px;
-    margin-top: 34px;
+    font-size: 18px;
+    margin-top: 30px;
+    padding-left: 10px;
+  }
+
+  .prose-h3 {
+    font-size: 16px;
+    margin-top: 22px;
   }
 
   .prose-table {
