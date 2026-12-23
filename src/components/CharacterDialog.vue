@@ -42,6 +42,8 @@ const sheets = computed(() => {
   return []
 })
 const hasSheets = computed(() => sheets.value.length > 0)
+const activeSheetIndex = ref(0)
+const activeSheet = computed(() => sheets.value[activeSheetIndex.value] ?? null)
 
 const lightboxIndex = ref<number | null>(null)
 const lightboxOpen = computed(() => lightboxIndex.value !== null)
@@ -51,7 +53,13 @@ const lightboxSheet = computed(() =>
 
 let swipeX: number | null = null
 
-function openLightbox(index: number) {
+function selectSheet(index: number) {
+  if (index < 0 || index >= sheets.value.length) return
+  activeSheetIndex.value = index
+}
+
+function openLightbox(index = activeSheetIndex.value) {
+  if (!sheets.value[index]) return
   lightboxIndex.value = index
 }
 
@@ -63,7 +71,9 @@ function closeLightbox() {
 function stepLightbox(delta: number) {
   const count = sheets.value.length
   if (!count || lightboxIndex.value == null) return
-  lightboxIndex.value = (lightboxIndex.value + delta + count) % count
+  const next = (lightboxIndex.value + delta + count) % count
+  lightboxIndex.value = next
+  activeSheetIndex.value = next
 }
 
 function onLightboxPointerDown(event: PointerEvent) {
@@ -96,6 +106,7 @@ function onKeydown(event: KeyboardEvent) {
 watch(
   () => props.character.id,
   () => {
+    activeSheetIndex.value = 0
     closeLightbox()
     if (body.value) body.value.scrollTop = 0
   },
@@ -136,33 +147,50 @@ onUnmounted(() => {
         </button>
       </header>
 
-      <div ref="body" class="body">
-        <div v-if="hasSheets" class="thumbs" aria-label="角色视图">
-          <button
-            v-for="(item, index) in sheets"
-            :key="`${item.src}-${index}`"
-            type="button"
-            class="thumb"
-            @click="openLightbox(index)"
-          >
-            <img :src="item.src" :alt="item.label || `${character.name}的视图`" />
-            <span class="thumb-label muted">{{ item.label || '三视图' }}</span>
-          </button>
+      <div ref="body" class="body" :class="{ 'has-art': hasSheets }">
+        <div v-if="activeSheet" class="art-stage">
+          <figure class="turnaround">
+            <button
+              type="button"
+              class="turnaround-open"
+              :aria-label="`查看大图：${activeSheet.label || '三视图'}`"
+              @click="openLightbox(activeSheetIndex)"
+            >
+              <img
+                :src="activeSheet.src"
+                :alt="`${character.name}的${activeSheet.label || '三视图'}`"
+              />
+            </button>
+            <figcaption class="muted">{{ activeSheet.label || '三视图' }} · 点击看大图</figcaption>
+          </figure>
+          <div v-if="sheets.length > 1" class="thumbs" aria-label="切换角色视图">
+            <button
+              v-for="(item, sheetIndex) in sheets"
+              :key="`${item.src}-${sheetIndex}`"
+              type="button"
+              class="thumb"
+              :class="{ active: sheetIndex === activeSheetIndex }"
+              :aria-pressed="sheetIndex === activeSheetIndex"
+              @click="selectSheet(sheetIndex)"
+            >
+              <img :src="item.src" :alt="item.label || `${character.name}的视图`" />
+              <span class="thumb-label muted">{{ item.label || '三视图' }}</span>
+            </button>
+          </div>
         </div>
-        <aside class="aside" :class="{ 'is-plain': hasSheets }">
+
+        <div class="dossier">
           <div v-if="!hasSheets" class="portrait">
             <span class="portrait-initial display-title">{{ character.name.slice(0, 1) }}</span>
             <span class="portrait-note muted">立绘待补充</span>
           </div>
-          <dl class="facts">
+          <dl v-if="basics.length" class="facts">
             <div v-for="field in basics" :key="field.label" class="fact">
               <dt>{{ field.label }}</dt>
               <dd>{{ field.value }}</dd>
             </div>
           </dl>
-        </aside>
 
-        <div class="main">
           <section class="block">
             <h3 class="block-title">背景故事</h3>
             <p class="story">{{ character.background }}</p>
@@ -263,16 +291,16 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 20px;
+  padding: 2.5vh 2.5vw;
   background: rgba(59, 42, 51, 0.38);
 }
 
 .sheet {
   display: flex;
   flex-direction: column;
-  width: min(880px, 100%);
-  /* Fixed height so switching characters never resizes the sheet; only the body scrolls. */
-  height: min(86dvh, 820px);
+  /* Use the empty desktop margins: gallery needs width, dossier needs height. */
+  width: min(1400px, 96vw);
+  height: min(92dvh, 960px);
   overflow: hidden;
   border-radius: 16px;
   background: var(--color-surface);
@@ -285,7 +313,8 @@ onUnmounted(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 24px 28px 18px;
+  flex: none;
+  padding: 18px 28px 14px;
   border-bottom: 1px solid var(--color-frame);
 }
 
@@ -330,46 +359,118 @@ onUnmounted(() => {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-content: start;
-  gap: 32px;
-  padding: 24px 28px 28px;
-  overflow-y: auto;
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
 
-.thumbs {
-  grid-column: 1 / -1;
+.body.has-art {
+  grid-template-columns: minmax(0, 1.25fr) minmax(340px, 0.85fr);
+}
+
+.art-stage {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 12px 20px 24px;
+  background: linear-gradient(180deg, #fff 0%, var(--color-bg) 100%);
+  border-right: 1px solid var(--color-frame);
+}
+
+.turnaround {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-frame);
+}
+
+.turnaround-open {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.turnaround-open img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.turnaround figcaption {
+  flex: none;
+  margin-top: 10px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.thumbs {
+  flex: none;
+  display: flex;
+  gap: 8px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 0 4px 2px;
   overscroll-behavior-x: contain;
 }
 
 .thumb {
   flex: 0 0 auto;
-  width: min(160px, 42vw);
-  padding: 8px;
+  width: 88px;
+  padding: 6px;
   border: none;
-  border-radius: var(--radius-card);
-  background: #fff;
+  border-radius: 10px;
+  background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
   cursor: pointer;
   text-align: center;
 }
 
+.thumb.active {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
 .thumb img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 64px;
+  object-fit: cover;
   pointer-events: none;
+  border-radius: 6px;
 }
 
 .thumb-label {
   display: block;
-  margin-top: 6px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dossier {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 28px 28px;
 }
 
 .lightbox {
@@ -388,8 +489,8 @@ onUnmounted(() => {
 }
 
 .lightbox img {
-  max-width: min(920px, 100%);
-  max-height: min(72dvh, 100%);
+  max-width: min(1200px, 100%);
+  max-height: min(82dvh, 100%);
   object-fit: contain;
   pointer-events: none;
 }
@@ -438,19 +539,15 @@ onUnmounted(() => {
   right: 12px;
 }
 
-.aside {
-  align-self: start;
-  position: sticky;
-  top: 0;
-}
-
 .portrait {
+  width: min(160px, 40%);
   aspect-ratio: 3 / 4;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  margin-bottom: 18px;
   border-radius: var(--radius-card);
   background: var(--color-frame);
 }
@@ -466,9 +563,12 @@ onUnmounted(() => {
 }
 
 .facts {
-  margin: 18px 0 0;
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-frame);
 }
 
 .fact dt {
@@ -481,10 +581,6 @@ onUnmounted(() => {
   margin: 2px 0 0;
   font-size: 14px;
   line-height: 1.55;
-}
-
-.main {
-  min-width: 0;
 }
 
 .block + .block {
@@ -502,6 +598,7 @@ onUnmounted(() => {
 .story {
   font-size: 15px;
   line-height: 1.85;
+  max-width: 65ch;
 }
 
 .rows {
@@ -642,6 +739,29 @@ onUnmounted(() => {
   transform: translateY(12px) scale(0.98);
 }
 
+@media (max-width: 900px) {
+  .body.has-art {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .art-stage {
+    border-right: none;
+    border-bottom: 1px solid var(--color-frame);
+    padding: 16px 16px 12px;
+    min-height: min(48vh, 420px);
+  }
+
+  .turnaround {
+    min-height: min(38vh, 340px);
+  }
+
+  .dossier {
+    overflow: visible;
+    padding: 18px 20px 24px;
+  }
+}
+
 @media (max-width: 720px) {
   .dialog-enter-from .sheet,
   .dialog-leave-to .sheet {
@@ -655,30 +775,29 @@ onUnmounted(() => {
 
   .sheet {
     width: 100%;
-    height: 88dvh;
+    height: 90dvh;
     border-radius: 16px 16px 0 0;
   }
 
   .head {
-    padding: 18px 20px 14px;
+    padding: 16px 18px 12px;
   }
 
-  .body {
-    grid-template-columns: 1fr;
-    gap: 22px;
-    padding: 18px 20px 22px;
+  .art-stage {
+    min-height: min(42vh, 360px);
+    padding: 14px 14px 10px;
   }
 
-  .aside {
-    position: static;
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 16px;
-    align-items: start;
+  .turnaround {
+    min-height: min(32vh, 280px);
   }
 
-  .aside.is-plain {
-    grid-template-columns: 1fr;
+  .thumb {
+    width: 72px;
+  }
+
+  .thumb img {
+    height: 52px;
   }
 
   .portrait-initial {
@@ -687,11 +806,6 @@ onUnmounted(() => {
 
   .portrait-note {
     display: none;
-  }
-
-  .facts {
-    margin: 0;
-    gap: 8px;
   }
 
   .foot {

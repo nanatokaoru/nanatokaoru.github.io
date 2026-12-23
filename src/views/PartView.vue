@@ -9,6 +9,7 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { getPartMeta, isPartId, listChapterGroups, listGallery } from '@/data/catalog'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
+import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
 
 const route = useRoute()
 const router = useRouter()
@@ -64,8 +65,26 @@ function volumeNumber(label: string) {
 
 function volumeBlurb(label: string) {
   const n = volumeNumber(label)
-  if (n == null || meta.value?.id !== 'main') return undefined
-  return mainVolumeBlurb(n)
+  if (n == null || !meta.value) return undefined
+  // 本篇沿用站内已有的单行本简介，夏日篇与高校篇用整理稿的逐卷简介
+  if (meta.value.id === 'main') return mainVolumeBlurb(n)
+  return volumeSummary(meta.value.id, n)?.paragraphs
+}
+
+function volumeSubtitle(label: string) {
+  const n = volumeNumber(label)
+  if (n == null || !meta.value || meta.value.id === 'main') return undefined
+  return volumeSummary(meta.value.id, n)?.title
+}
+
+const series = computed(() => (meta.value ? seriesBiblio(meta.value.id) : null))
+
+function volumeBiblioLine(label: string) {
+  const n = volumeNumber(label)
+  if (n == null || !meta.value) return undefined
+  const info = volumeBiblio(meta.value.id, n)
+  if (!info) return undefined
+  return `发行 ${info.release}　ISBN ${info.isbn}`
 }
 
 function chapterExists(num: number) {
@@ -255,6 +274,34 @@ const galleries = computed(() => {
       </div>
     </section>
 
+    <section v-if="series" class="biblio">
+      <h2 class="section-title">书目</h2>
+      <dl class="biblio-grid">
+        <div>
+          <dt>系列</dt>
+          <dd>{{ series.title }}</dd>
+        </div>
+        <div>
+          <dt>作者</dt>
+          <dd>{{ series.author }}</dd>
+        </div>
+        <div>
+          <dt>出版社</dt>
+          <dd>{{ series.publisher }}</dd>
+        </div>
+        <div>
+          <dt>书系</dt>
+          <dd>{{ series.imprint }}</dd>
+        </div>
+        <div>
+          <dt>卷数</dt>
+          <dd>{{ series.volumes.length }} 卷</dd>
+        </div>
+      </dl>
+      <p class="biblio-positioning">{{ series.positioning }}</p>
+      <p class="biblio-note muted">{{ series.note }}</p>
+    </section>
+
     <section class="chapters">
       <h2 class="section-title">章节（{{ meta.counts.chapters }} 话）</h2>
       <div class="chapter-tools">
@@ -298,6 +345,8 @@ const galleries = computed(() => {
           :title="group.volume"
           :cover-url="coverByVolume.get(volumeNumber(group.volume) ?? 0)"
           :paragraphs="volumeBlurb(group.volume) ?? []"
+          :biblio="volumeBiblioLine(group.volume)"
+          :subtitle="volumeSubtitle(group.volume)"
         />
         <h3 v-else class="volume-title">{{ group.volume }}</h3>
         <div class="chapter-grid">
@@ -579,6 +628,50 @@ h1 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 14px;
+}
+
+/* 章节前的书目卡片：沿用站内 surface + frame 的配色，不另立一套样式 */
+.biblio {
+  margin-bottom: 28px;
+  padding: 18px 20px 16px;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.biblio .section-title {
+  margin-top: 0;
+}
+
+.biblio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 18px;
+  margin: 0 0 12px;
+}
+
+.biblio-grid dt {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
+.biblio-grid dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.biblio-positioning {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.biblio-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
 }
 
 @media (max-width: 700px) {

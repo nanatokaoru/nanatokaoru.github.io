@@ -6,6 +6,10 @@ const props = defineProps<{
   title: string
   coverUrl?: string
   paragraphs: readonly string[]
+  /** 书目信息行：发行日期 / ISBN / 书系 */
+  biblio?: string
+  /** 卷标题，如「乡村暑假篇的开始」 */
+  subtitle?: string
 }>()
 
 const { ready, settle } = useImagesReady(() => [props.coverUrl])
@@ -74,7 +78,11 @@ onUnmounted(() => observer?.disconnect())
         :class="{ clipped: overflow && !open }"
         :style="overflow && !open && coverHeight ? { maxHeight: `${coverHeight}px` } : undefined"
       >
-        <h3 class="volume-title">{{ title }}</h3>
+        <h3 class="volume-title">
+          {{ title }}
+          <span v-if="subtitle" class="volume-subtitle">｜{{ subtitle }}</span>
+        </h3>
+        <p v-if="biblio" class="volume-biblio muted">{{ biblio }}</p>
         <p v-for="(paragraph, index) in paragraphs" :key="index">{{ paragraph }}</p>
       </div>
       <button
@@ -134,11 +142,24 @@ onUnmounted(() => observer?.disconnect())
   color: var(--color-text);
 }
 
+.volume-subtitle {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
 .volume-copy p {
   margin: 0 0 0.75em;
   font-size: 14.5px;
   line-height: 1.85;
   white-space: pre-line;
+}
+
+.volume-biblio {
+  margin: -4px 0 0.9em;
+  font-size: 12.5px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
 }
 
 .volume-copy p:last-child {
