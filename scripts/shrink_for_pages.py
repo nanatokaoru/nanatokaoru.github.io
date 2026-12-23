@@ -27,6 +27,8 @@ SIZE_LIMIT = 900 * 1024 * 1024
 PATH_EXT = re.compile(r"(/image/[^\"']+?)\.(?:jpe?g|png)\b", re.IGNORECASE)
 BARE_EXT = re.compile(r"(?<=[\"'])\.(?:jpe?g|png)(?=[\"'])", re.IGNORECASE)
 QUOTED_IMAGE = re.compile(r"""["'](/image/[^"']+\.(?:jpe?g|png|webp))["']""", re.I)
+# 正文里的 Markdown 图片 ![](/image/...) 不会被引号包住，单独认一遍，否则会被当成未引用图片删掉
+MARKDOWN_IMAGE = re.compile(r"""\((/image/[^)"'\s]+\.(?:jpe?g|png|webp))\)""", re.I)
 PAGE_URL = re.compile(r"^(.*)/(\d+)(\.[^.]+)$")
 
 
@@ -88,7 +90,9 @@ def referenced_image_urls() -> set[str]:
             continue
         if "__tests__" in path.parts:
             continue
-        refs.update(QUOTED_IMAGE.findall(path.read_text(encoding="utf-8")))
+        text = path.read_text(encoding="utf-8")
+        refs.update(QUOTED_IMAGE.findall(text))
+        refs.update(MARKDOWN_IMAGE.findall(text))
 
     max_pages = json.loads((DATA_ROOT / "volume-max-pages.json").read_text(encoding="utf-8"))
     overrides_all = json.loads((DATA_ROOT / "volume-page-ext.json").read_text(encoding="utf-8"))
