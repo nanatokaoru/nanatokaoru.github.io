@@ -31,6 +31,16 @@ C:\frp\frpc.exe -c C:\frp\frpc.toml      # 127.0.0.1:4173 → 42.194.217.119:417
 
 **推之前**：本地 build + vitest 通过、用户已在预览上确认。父提交每次动态取，不要写死。
 
+### 推送前必做的三道自检（少一道就可能多触发一次 Actions）
+
+main 上**每次 push 都会触发一次完整构建 + 部署**，失败或半成品都要再推一次，所以要在本地一次性做完：
+
+1. `npm run build`——它等于 `vue-tsc --build` + `vite build`。只跑 `node node_modules/vite/bin/vite.js build` **不含类型检查**，线上会在 `npm run build` 那一步挂掉。
+2. 新增图片后核对引用：`src/data/*.json|ts` 里的 `/image/...` 路径必须能被 `scripts/shrink_for_pages.py` 的 `referenced_image_urls()` 认出来，否则 CI 会当成未引用图片删掉（正文 Markdown 图片已由 `MARKDOWN_IMAGE` 覆盖）。
+3. 一次性推完：所有改动攒在本地，用一次 commit / 一次 `PATCH refs/heads/main` 上去。
+
+纯文档之类不影响产物的提交，commit message 里加 `[skip ci]`，避免白跑一次构建。
+
 ## 3. 发布状态
 
 ```sh
