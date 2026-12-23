@@ -4,6 +4,8 @@ export interface ArticleSource {
   title: string
   url: string
   capturedAt: string
+  /** 来源性质：对话整理（默认）或外部原文摘录。 */
+  kind?: 'dialog' | 'excerpt'
 }
 
 export interface WorldArticle {
@@ -19,15 +21,16 @@ export interface WorldArticle {
   source?: ArticleSource
 }
 
-export const WORLD_ARTICLE_SOURCE = {
+export const WORLD_ARTICLE_SOURCE: ArticleSource = {
   url: raw.source,
   title: raw.sourceTitle,
   capturedAt: raw.capturedAt,
+  kind: 'dialog',
 }
 
 export const WORLD_ARTICLES = raw.articles as WorldArticle[]
 
-/** 列表页的分组：十二篇全部平铺太长，按两批对话来源收成可折叠的两组。 */
+/** 列表页的分组：十二篇拆解加采访全部平铺太长，按来源收成可折叠的三组。 */
 export interface WorldArticleGroup {
   label: string
   note: string
@@ -45,6 +48,12 @@ const GROUP_BOUNDS = [
     label: '第二批 · 系列结构、机制与结局',
     note: '三篇章的分工、《Last Year》、更科与系列时间线。',
     start: 6,
+    end: 12,
+  },
+  {
+    label: '采访 · 作者与作品自述',
+    note: '对甘詰留太本人的访谈摘录，后续采访陆续补入。',
+    start: 12,
     end: Number.POSITIVE_INFINITY,
   },
 ]

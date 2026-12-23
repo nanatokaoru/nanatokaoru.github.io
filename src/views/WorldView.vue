@@ -32,7 +32,7 @@ let spyFrame = 0
 function updateActiveSection() {
   spyFrame = 0
   const probe = window.innerHeight * 0.32
-  let current = SECTIONS[0].id
+  let current: string = SECTIONS[0].id
   for (const section of SECTIONS) {
     const el = document.getElementById(section.id)
     if (el && el.getBoundingClientRect().top - probe <= 0) current = section.id
