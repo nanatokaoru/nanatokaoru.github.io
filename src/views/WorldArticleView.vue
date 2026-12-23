@@ -20,7 +20,7 @@ useDocumentTitle(() => (article.value ? `原著拆解 · ${article.value.title}`
 const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === slug.value))
 
 // 正文首行是原文的一级标题，页头已经展示过，渲染时去掉避免重复
-const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*##\s+[^\n]*\n+/, ''))
+const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, ''))
 </script>
 
 <template>

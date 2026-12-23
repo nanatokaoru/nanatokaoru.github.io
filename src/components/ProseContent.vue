@@ -1,32 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ProseList from './ProseList.vue'
+import { parseInline, type Span, type ListItem } from './prose'
 
 /**
- * 轻量 Markdown 渲染：只认 ## / ### / #### 标题、- 列表、1. 列表、| 表格、**加粗**。
- * 世界观拆解正文来自手工整理的纯文本，不需要完整 Markdown 解析器。
+ * 轻量 Markdown 渲染：只认 ## / ### / #### 标题、- 列表、1. 列表、| 表格、**加粗**、
+ * [文字](链接)、<cite>来源标</cite>，以及 :::panel … ::: 面板块（块内 <<ARROW>> 表示向下的流程箭头）。
+ * 世界观拆解正文来自原对话的整理誊录，不需要完整 Markdown 解析器。
  */
-type Inline = { bold: boolean; text: string }
 type Block =
   | { kind: 'heading'; level: 2 | 3 | 4; text: string }
-  | { kind: 'paragraph'; inline: Inline[] }
-  | { kind: 'list'; ordered: boolean; items: Inline[][] }
+  | { kind: 'paragraph'; spans: Span[] }
+  | { kind: 'list'; ordered: boolean; items: ListItem[] }
   | { kind: 'table'; header: string[]; rows: string[][] }
+  | { kind: 'panel'; groups: Block[][] }
 
 const props = defineProps<{ text: string }>()
-
-function parseInline(text: string): Inline[] {
-  const parts: Inline[] = []
-  const pattern = /\*\*(.+?)\*\*/g
-  let last = 0
-  let match: RegExpExecArray | null
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > last) parts.push({ bold: false, text: text.slice(last, match.index) })
-    parts.push({ bold: true, text: match[1] })
-    last = match.index + match[0].length
-  }
-  if (last < text.length) parts.push({ bold: false, text: text.slice(last) })
-  return parts.length > 0 ? parts : [{ bold: false, text }]
-}
 
 function splitRow(line: string): string[] {
   return line
@@ -36,14 +25,44 @@ function splitRow(line: string): string[] {
     .map((cell) => cell.trim())
 }
 
+function parsePanel(lines: string[]): Block {
+  const chunks: string[][] = []
+  let current: string[] = []
+  for (const raw of lines) {
+    if (raw.trim() === '<<ARROW>>') {
+      chunks.push(current)
+      current = []
+      continue
+    }
+    current.push(raw)
+  }
+  chunks.push(current)
+  const groups = chunks.map((chunk) => parseLines(chunk)).filter((group) => group.length > 0)
+  return { kind: 'panel', groups }
+}
+
 function parse(source: string): Block[] {
-  const lines = source.replace(/\r\n/g, '\n').split('\n')
+  return parseLines(source.replace(/\r\n/g, '\n').split('\n'))
+}
+
+function parseLines(lines: string[]): Block[] {
   const blocks: Block[] = []
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]
     const trimmed = line.trim()
     if (!trimmed) continue
+
+    if (trimmed === ':::panel') {
+      const inner: string[] = []
+      i += 1
+      while (i < lines.length && lines[i].trim() !== ':::') {
+        inner.push(lines[i])
+        i += 1
+      }
+      blocks.push(parsePanel(inner))
+      continue
+    }
 
     const heading = /^(#{2,4})\s+(.*)$/.exec(trimmed)
     if (heading) {
@@ -71,18 +90,23 @@ function parse(source: string): Block[] {
     const ordered = /^(\d+)\.\s+(.*)$/.exec(trimmed)
     if (bullet || ordered) {
       const isOrdered = Boolean(ordered)
-      const items: Inline[][] = []
+      const items: ListItem[] = []
       while (i < lines.length) {
         const next = lines[i].trim()
         const b = /^[-*]\s+(.*)$/.exec(next)
         const o = /^\d+\.\s+(.*)$/.exec(next)
-        if (isOrdered ? o : b) {
-          const content = isOrdered ? o![1] : b![1]
-          items.push(parseInline(content.trim()))
+        const head = isOrdered ? o : b
+        if (!head) break
+        const descLines: string[] = []
+        i += 1
+        while (i < lines.length && /^\s{2,}\S/.test(lines[i])) {
+          descLines.push(lines[i].trim())
           i += 1
-          continue
         }
-        break
+        items.push({
+          spans: parseInline(head[1].trim()),
+          desc: descLines.length > 0 ? parseInline(descLines.join('')) : null,
+        })
       }
       i -= 1
       blocks.push({ kind: 'list', ordered: isOrdered, items })
@@ -92,13 +116,20 @@ function parse(source: string): Block[] {
     const paragraph: string[] = [trimmed]
     while (i + 1 < lines.length) {
       const next = lines[i + 1].trim()
-      if (!next || next.startsWith('|') || /^#{2,4}\s/.test(next) || /^[-*]\s/.test(next) || /^\d+\.\s/.test(next)) {
+      if (
+        !next ||
+        next === ':::panel' ||
+        next.startsWith('|') ||
+        /^#{2,4}\s/.test(next) ||
+        /^[-*]\s/.test(next) ||
+        /^\d+\.\s/.test(next)
+      ) {
         break
       }
       paragraph.push(next)
       i += 1
     }
-    blocks.push({ kind: 'paragraph', inline: parseInline(paragraph.join('')) })
+    blocks.push({ kind: 'paragraph', spans: parseInline(paragraph.join('')) })
   }
 
   return blocks
@@ -121,29 +152,58 @@ const blocks = computed(() => parse(props.text))
       </h5>
 
       <p v-else-if="block.kind === 'paragraph'" class="prose-p">
-        <template v-for="(part, partIndex) in block.inline" :key="partIndex">
-          <strong v-if="part.bold">{{ part.text }}</strong>
+        <template v-for="(part, partIndex) in block.spans" :key="partIndex">
+          <strong v-if="part.kind === 'bold'">{{ part.text }}</strong>
+          <span v-else-if="part.kind === 'cite'" class="prose-cite">{{ part.text }}</span>
+          <a
+            v-else-if="part.kind === 'link'"
+            class="prose-link"
+            :href="part.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ part.text }}</a
+          >
           <template v-else>{{ part.text }}</template>
         </template>
       </p>
 
-      <ul v-else-if="block.kind === 'list' && !block.ordered" class="prose-list">
-        <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
-          <template v-for="(part, partIndex) in item" :key="partIndex">
-            <strong v-if="part.bold">{{ part.text }}</strong>
-            <template v-else>{{ part.text }}</template>
-          </template>
-        </li>
-      </ul>
+      <!-- 原文里的边框面板：分层、流程一类内容，层与层之间用向下箭头连接 -->
+      <div v-else-if="block.kind === 'panel'" class="prose-panel">
+        <template v-for="(group, groupIndex) in block.groups" :key="groupIndex">
+          <div v-if="groupIndex > 0" class="panel-arrow" aria-hidden="true">↓</div>
+          <div class="panel-seg">
+            <template v-for="(inner, innerIndex) in group" :key="innerIndex">
+              <p v-if="inner.kind === 'paragraph'" :class="innerIndex === 0 ? 'panel-title' : 'panel-line'">
+                <template v-for="(part, partIndex) in inner.spans" :key="partIndex">
+                  <strong v-if="part.kind === 'bold'">{{ part.text }}</strong>
+                  <span v-else-if="part.kind === 'cite'" class="prose-cite">{{ part.text }}</span>
+                  <a
+                    v-else-if="part.kind === 'link'"
+                    class="prose-link"
+                    :href="part.href"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ part.text }}</a
+                  >
+                  <template v-else>{{ part.text }}</template>
+                </template>
+              </p>
+              <ProseList
+                v-else-if="inner.kind === 'list'"
+                :ordered="inner.ordered"
+                :items="inner.items"
+                class="panel-list"
+              />
+            </template>
+          </div>
+        </template>
+      </div>
 
-      <ol v-else-if="block.kind === 'list'" class="prose-list">
-        <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
-          <template v-for="(part, partIndex) in item" :key="partIndex">
-            <strong v-if="part.bold">{{ part.text }}</strong>
-            <template v-else>{{ part.text }}</template>
-          </template>
-        </li>
-      </ol>
+      <ProseList
+        v-else-if="block.kind === 'list'"
+        :ordered="block.ordered"
+        :items="block.items"
+      />
 
       <div v-else-if="block.kind === 'table'" class="prose-table-wrap">
         <table class="prose-table">
@@ -215,21 +275,86 @@ const blocks = computed(() => parse(props.text))
   margin-top: 0;
 }
 
-.prose-p strong,
-.prose-list strong {
+.prose-p strong {
   color: var(--color-accent);
   font-weight: 600;
 }
 
-.prose-list {
-  margin: 0 0 15px;
-  padding-left: 1.25em;
-  display: grid;
-  gap: 5px;
+/* 原文行尾的书店来源小标，做成浅色胶囊 */
+.prose-cite {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 3px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-frame);
+  color: var(--color-muted);
+  font-size: 11.5px;
+  line-height: 18px;
+  vertical-align: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.prose-list li::marker {
+.prose-link {
   color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 边框面板 */
+.prose-panel {
+  margin: 18px 0 22px;
+  padding: 18px 20px 16px;
+  border: 1px solid #f0dfe6;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: 0 2px 10px rgba(59, 42, 51, 0.04);
+}
+
+.panel-arrow {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  margin: 12px auto;
+  border: 1px solid #eddfe5;
+  border-radius: 7px;
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.75;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.panel-title strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.panel-line {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--color-text);
+}
+
+/* 面板里独占一行的加粗短句，当成小标签排，和前一条留出呼吸 */
+.panel-line > strong:only-child {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-text);
+}
+
+.panel-list {
+  margin-top: 8px;
 }
 
 .prose-table-wrap {
@@ -283,6 +408,10 @@ const blocks = computed(() => parse(props.text))
   .prose-h3 {
     font-size: 16px;
     margin-top: 22px;
+  }
+
+  .prose-panel {
+    padding: 16px 14px 14px;
   }
 
   .prose-table {
