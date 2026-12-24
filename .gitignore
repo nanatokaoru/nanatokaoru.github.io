@@ -34,3 +34,5 @@ playwright-report/
 
 # Visual brainstorm mockups
 .superpowers/
+
+.worktrees/
