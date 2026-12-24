@@ -55,12 +55,12 @@ defineProps<{ ordered: boolean; items: ListItem[] }>()
 }
 
 .prose-list strong {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: 600;
 }
 
 .prose-list li::marker {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .prose-cite {

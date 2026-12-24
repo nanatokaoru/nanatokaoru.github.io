@@ -210,7 +210,7 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 .toc-summary::before {
   content: '▸';
   flex: none;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: 11px;
   transition: transform var(--motion-duration) var(--motion-ease);
 }
@@ -257,7 +257,7 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 }
 
 .toc-list a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   border-bottom-color: rgba(176, 61, 110, 0.4);
 }
 
@@ -317,7 +317,7 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 .pager-title {
   font-size: 14.5px;
   line-height: 1.5;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .source {
@@ -327,7 +327,7 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 }
 
 .source a {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

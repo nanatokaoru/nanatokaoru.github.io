@@ -155,18 +155,18 @@ function resumeTo(part: string, id: string, page: number) {
 .btn-quiet {
   background: transparent;
   color: var(--color-text);
-  box-shadow: inset 0 0 0 1px rgba(59, 42, 51, 0.18);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
 }
 
 .btn-quiet:hover {
-  background: rgba(59, 42, 51, 0.04);
+  background: var(--color-hover-soft);
   box-shadow:
-    inset 0 0 0 1px rgba(59, 42, 51, 0.28),
+    inset 0 0 0 1px var(--color-hairline),
     var(--shadow-btn);
 }
 
 .btn-quiet:active {
-  box-shadow: inset 0 0 0 1px rgba(59, 42, 51, 0.28);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
 }
 
 .resume-note {

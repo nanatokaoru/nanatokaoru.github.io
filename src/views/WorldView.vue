@@ -392,7 +392,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 
 .edit-link {
   margin-left: 10px;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -406,7 +406,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   gap: 8px;
   padding: 10px 0 12px;
   margin-bottom: 12px;
-  background: rgba(255, 247, 249, 0.92);
+  background: var(--color-bar);
   backdrop-filter: blur(6px);
 }
 
@@ -420,12 +420,12 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 }
 
 .sections a:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   background: rgba(176, 61, 110, 0.08);
 }
 
 .sections a.is-current {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.32), var(--shadow-card);
 }
@@ -469,7 +469,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 .article-group summary::before {
   content: '▸';
   flex: none;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: 12px;
   transition: transform var(--motion-duration) var(--motion-ease);
 }
@@ -479,7 +479,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 }
 
 .article-group summary:hover .group-heading {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .group-heading {
@@ -552,7 +552,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 }
 
 .article-card:hover .article-title {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .article-summary {

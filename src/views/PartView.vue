@@ -396,7 +396,7 @@ h1 {
 .resume {
   display: inline-block;
   margin-top: 8px;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: 14px;
 }
 
@@ -527,7 +527,7 @@ h1 {
   width: 4.5em;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid rgba(59, 42, 51, 0.16);
+  border: 1px solid var(--color-hairline);
   border-radius: 10px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -536,7 +536,7 @@ h1 {
 }
 
 .jump-input:focus {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-ink);
   outline: none;
   box-shadow: 0 0 0 3px rgba(176, 61, 110, 0.16);
 }
@@ -545,7 +545,7 @@ h1 {
   min-height: 44px;
   min-width: 44px;
   padding: 0 14px;
-  border: 1px solid rgba(59, 42, 51, 0.16);
+  border: 1px solid var(--color-hairline);
   border-radius: 999px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -561,7 +561,7 @@ h1 {
 .jump-go:hover {
   background: rgba(176, 61, 110, 0.08);
   border-color: rgba(176, 61, 110, 0.35);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   transform: translateY(-1px);
 }
 
@@ -571,7 +571,7 @@ h1 {
 
 .jump-error {
   font-size: 13px;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .chapter-anchor {
@@ -586,7 +586,7 @@ h1 {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 1px solid rgba(59, 42, 51, 0.14);
+  border: 1px solid var(--color-hairline);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
   flex: 0 0 auto;
@@ -600,14 +600,14 @@ h1 {
 .volume-jump a:hover {
   background: rgba(176, 61, 110, 0.08);
   border-color: rgba(176, 61, 110, 0.28);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 /* Current volume: same quiet accent as the "在读" badge, not a solid fill. */
 .volume-jump a[aria-current='true'] {
   background: rgba(176, 61, 110, 0.08);
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--color-accent-ink);
+  color: var(--color-accent-ink);
   font-weight: 600;
 }
 

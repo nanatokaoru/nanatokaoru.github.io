@@ -241,7 +241,7 @@ const blocks = computed(() => parseProse(props.text))
 }
 
 .prose-p strong {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: 600;
 }
 
@@ -284,7 +284,7 @@ const blocks = computed(() => parseProse(props.text))
 }
 
 .prose-link {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -411,7 +411,7 @@ const blocks = computed(() => parseProse(props.text))
   font-size: 20px;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .profile-body {
@@ -445,7 +445,7 @@ const blocks = computed(() => parseProse(props.text))
 }
 
 .profile-text strong {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-weight: 600;
 }
 

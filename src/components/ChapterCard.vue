@@ -109,7 +109,7 @@ img {
   padding: 1px 6px;
   border-radius: 999px;
   background: rgba(176, 61, 110, 0.12);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: 11px;
 }
 
@@ -119,7 +119,7 @@ img {
   padding: 0 4px;
   border-radius: 4px;
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.35);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font-size: 10px;
   line-height: 1.5;
   vertical-align: 1px;

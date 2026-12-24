@@ -1,12 +1,18 @@
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --color-bg: #fff7f9;
   --color-surface: #ffffff;
   --color-accent: #b03d6e;
+  --color-accent-ink: #b03d6e;
   --color-accent-soft: #d45d8d;
   --color-text: #3b2a33;
   --color-muted: #7a5a68;
   --color-frame: #f6eef1;
+  /* 悬浮/吸顶条的半透明底色 */
+  --color-bar: rgba(255, 247, 249, 0.86);
+  /* 细描边与浅色悬浮底：深色下需要反转，否则线条在暗底上看不见 */
+  --color-hairline: rgba(59, 42, 51, 0.12);
+  --color-hover-soft: rgba(59, 42, 51, 0.05);
   --radius-card: 12px;
   --shadow-card: 0 4px 16px rgba(59, 42, 51, 0.08);
   --shadow-btn: 0 6px 14px rgba(59, 42, 51, 0.14);
@@ -18,6 +24,32 @@
   --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
   --motion-duration: 0.28s;
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * 深色环境：给全站一套自有的深色纸面，而不是让手机浏览器“强制深色”去反色。
+ * 反色会把白底压成深灰、把正文压成半透明浅字，遇到亮部就彻底糊掉；
+ * 这里主动给色，正文对比度可控。强调色分两支：accent 用于填充按钮（配白字），
+ * accent-ink 用于深底上的文字，避免 #b03d6e 在暗底上读不出来。
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #161014;
+    --color-surface: #221a20;
+    --color-accent: #b03d6e;
+    --color-accent-ink: #e58cb3;
+    --color-accent-soft: #e58cb3;
+    --color-text: #f1e7ec;
+    --color-muted: #bca5b0;
+    --color-frame: #3b2c34;
+    --color-bar: rgba(22, 16, 20, 0.88);
+    --color-hairline: rgba(255, 255, 255, 0.16);
+    --color-hover-soft: rgba(255, 255, 255, 0.08);
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.4);
+    --shadow-btn: 0 6px 14px rgba(0, 0, 0, 0.5);
+    --shadow-btn-hover: 0 10px 20px rgba(0, 0, 0, 0.56);
+    --shadow-btn-press: 0 2px 6px rgba(0, 0, 0, 0.46);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

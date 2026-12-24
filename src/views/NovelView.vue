@@ -151,9 +151,9 @@ function novelLink(n: number) {
   align-items: center;
   gap: 8px;
   padding: 12px clamp(16px, 4vw, 40px);
-  background: rgba(255, 247, 249, 0.86);
+  background: var(--color-bar);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(59, 42, 51, 0.06);
+  border-bottom: 1px solid var(--color-hairline);
 }
 
 .bar-title {
@@ -184,7 +184,7 @@ function novelLink(n: number) {
 }
 
 .chip:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.28);
 }
 
@@ -209,11 +209,11 @@ function novelLink(n: number) {
 }
 
 .toc-item:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .toc-item.current {
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.24);
 }
 
@@ -392,22 +392,10 @@ function novelLink(n: number) {
   }
 }
 
-/* 深色环境：整页换一套自有的深色纸面，避免被浏览器“强制深色”反色后压掉对比度。
-   变量就地覆盖，页面内所有 var() 一起跟着变。 */
+/* 深色环境的结构微调；配色 token 统一由 base.css 提供 */
 @media (prefers-color-scheme: dark) {
-  .novel-page {
-    --color-bg: #161014;
-    --color-surface: #221a20;
-    --color-surface-raised: #2a2027;
-    --color-text: #f1e7ec;
-    --color-muted: #bca5b0;
-    --color-frame: #3b2c34;
-    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.4);
-    background: var(--color-bg);
-  }
-
   .novel-bar {
-    background: rgba(22, 16, 20, 0.88);
+    background: var(--color-bar);
     border-bottom-color: rgba(255, 255, 255, 0.08);
   }
 

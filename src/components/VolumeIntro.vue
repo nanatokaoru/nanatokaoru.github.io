@@ -191,7 +191,7 @@ onUnmounted(() => observer?.disconnect())
   padding: 0;
   border: 0;
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   cursor: pointer;
   font: inherit;
   font-size: 14px;

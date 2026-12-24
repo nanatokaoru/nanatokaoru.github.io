@@ -1246,7 +1246,7 @@ textarea {
   width: 100%;
   min-height: 40px;
   padding: 8px 10px;
-  border: 1px solid rgba(59, 42, 51, 0.16);
+  border: 1px solid var(--color-hairline);
   border-radius: 8px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -1286,7 +1286,7 @@ textarea {
   height: auto;
   margin-bottom: 8px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
 
@@ -1355,14 +1355,14 @@ textarea {
   margin-bottom: 8px;
   padding: 8px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
 
 label.file {
   display: inline-flex;
   width: fit-content;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   cursor: pointer;
 }
 
@@ -1402,7 +1402,7 @@ label.file {
 .text-btn {
   border: none;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -1420,14 +1420,14 @@ label.file {
   align-items: center;
   justify-content: center;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: rgba(255, 247, 249, 0.96);
-  border-top: 1px solid rgba(59, 42, 51, 0.08);
+  background: var(--color-bar);
+  border-top: 1px solid var(--color-hairline);
 }
 
 .status {
   min-height: 1.4em;
   font-size: 14px;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .btn:disabled {

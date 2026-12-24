@@ -67,7 +67,7 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgba(59, 42, 51, 0.1);
+  border: 1px solid var(--color-hairline);
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text);

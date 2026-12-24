@@ -377,7 +377,7 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   padding: 20px 12px 20px 24px;
-  background: linear-gradient(180deg, #fff 0%, var(--color-bg) 100%);
+  background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
   border-right: 1px solid var(--color-frame);
 }
 
@@ -389,7 +389,7 @@ onUnmounted(() => {
   margin: 0;
   padding: 12px;
   border-radius: var(--radius-card);
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
 
@@ -651,7 +651,7 @@ onUnmounted(() => {
   padding: 0;
   border: none;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -694,7 +694,7 @@ onUnmounted(() => {
 
 .step:hover {
   background: var(--color-surface);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 .step-next {
