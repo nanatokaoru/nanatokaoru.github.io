@@ -85,19 +85,21 @@ function novelLink(n: number) {
     </nav>
 
     <main v-if="chapter" class="sheet">
-      <p class="meta">
-        第 {{ chapter.num }} 话
-        <span class="dot">·</span>
-        第 {{ chapter.volume }} 卷
-        <span class="dot">·</span>
-        约 {{ chapter.chars }} 字
-        <span class="dot">·</span>
-        {{ readMinutes }} 分钟
-      </p>
-      <h1 class="title">{{ chapter.title }}</h1>
+      <article class="paper">
+        <p class="meta">
+          第 {{ chapter.num }} 话
+          <span class="dot">·</span>
+          第 {{ chapter.volume }} 卷
+          <span class="dot">·</span>
+          约 {{ chapter.chars }} 字
+          <span class="dot">·</span>
+          {{ readMinutes }} 分钟
+        </p>
+        <h1 class="title">{{ chapter.title }}</h1>
 
-      <article class="prose">
-        <p v-for="(text, i) in chapter.paragraphs" :key="i">{{ text }}</p>
+        <div class="prose">
+          <p v-for="(text, i) in chapter.paragraphs" :key="i">{{ text }}</p>
+        </div>
       </article>
 
       <footer class="sheet-foot">
@@ -123,9 +125,11 @@ function novelLink(n: number) {
     </main>
 
     <main v-else class="sheet empty">
-      <h1 class="title">这一话还没有文稿</h1>
-      <p class="lede">文稿按话陆续补写中，先看漫画或回到章节目录。</p>
-      <RouterLink class="act" :to="mangaLink">去看漫画</RouterLink>
+      <div class="paper">
+        <h1 class="title">这一话还没有文稿</h1>
+        <p class="lede">文稿按话陆续补写中，先看漫画或回到章节目录。</p>
+        <RouterLink class="act" :to="mangaLink">去看漫画</RouterLink>
+      </div>
     </main>
   </div>
 </template>
@@ -135,9 +139,8 @@ function novelLink(n: number) {
   min-height: 100vh;
   min-height: 100dvh;
   padding-bottom: 72px;
-  background:
-    radial-gradient(120% 60% at 50% 0%, #fff 0%, rgba(255, 255, 255, 0) 60%),
-    var(--color-bg);
+  /* 通篇纯色底：不再叠径向高光，避免深色/反色环境下出现“亮团”把字冲淡 */
+  background: var(--color-bg);
 }
 
 .novel-bar {
@@ -226,6 +229,14 @@ function novelLink(n: number) {
   padding: clamp(28px, 6vw, 56px) clamp(20px, 5vw, 32px) 48px;
 }
 
+/* 标题、元信息、正文同处一块不透明纸面：文字不再直接压在页面底色/渐变上 */
+.paper {
+  padding: clamp(22px, 5vw, 34px) clamp(18px, 4.6vw, 30px) clamp(26px, 5vw, 36px);
+  border-radius: calc(var(--radius-card) + 4px);
+  background: var(--color-surface);
+  box-shadow: 0 2px 10px rgba(59, 42, 51, 0.05), inset 0 0 0 1px rgba(59, 42, 51, 0.04);
+}
+
 .meta {
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -239,19 +250,21 @@ function novelLink(n: number) {
 }
 
 .title {
-  margin: 18px 0 40px;
+  margin: 14px 0 22px;
   font-family: var(--font-display);
-  font-size: clamp(26px, 5vw, 34px);
+  font-size: clamp(25px, 5vw, 33px);
   line-height: 1.35;
   letter-spacing: 0.04em;
   color: var(--color-text);
 }
 
 .prose {
+  padding-top: 18px;
+  border-top: 1px solid var(--color-frame);
   font-family: var(--font-display);
   font-size: 17.5px;
   line-height: 2;
-  color: #3b2a33;
+  color: var(--color-text);
   text-align: justify;
 }
 
@@ -367,7 +380,7 @@ function novelLink(n: number) {
   }
 
   .title {
-    margin-bottom: 28px;
+    margin-bottom: 18px;
   }
 
   .pager {
@@ -376,6 +389,42 @@ function novelLink(n: number) {
 
   .pager-link.next {
     text-align: left;
+  }
+}
+
+/* 深色环境：整页换一套自有的深色纸面，避免被浏览器“强制深色”反色后压掉对比度。
+   变量就地覆盖，页面内所有 var() 一起跟着变。 */
+@media (prefers-color-scheme: dark) {
+  .novel-page {
+    --color-bg: #161014;
+    --color-surface: #221a20;
+    --color-surface-raised: #2a2027;
+    --color-text: #f1e7ec;
+    --color-muted: #bca5b0;
+    --color-frame: #3b2c34;
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.4);
+    background: var(--color-bg);
+  }
+
+  .novel-bar {
+    background: rgba(22, 16, 20, 0.88);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .paper {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .toc-item {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .toc-item.current {
+    box-shadow: inset 0 0 0 1px rgba(224, 122, 160, 0.5);
+  }
+
+  .pager-link.is-empty {
+    background: transparent;
   }
 }
 </style>
