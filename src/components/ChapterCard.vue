@@ -74,7 +74,7 @@ onUnmounted(() => {
         <span v-if="novel" class="doc-badge" title="这一话已有小说文稿">文</span>
         <span v-if="current" class="badge">在读</span>
       </span>
-      <span v-if="chapterName" class="name">{{ chapterName }}</span>
+      <span class="name">{{ chapterName }}</span>
     </div>
   </RouterLink>
 </template>
@@ -144,7 +144,6 @@ img {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px 14px;
-  min-height: 3.4em;
 }
 
 .num {
@@ -179,6 +178,11 @@ img {
 .name {
   font-size: 14px;
   line-height: 1.35;
+  /*
+   * 固定两行高度：章节名有一行的也有两行的，若按内容撑高，同一行的卡片底边就参差不齐。
+   * 名字超过两行仍按两行截断（-webkit-line-clamp），空名字也占住这块高度。
+   */
+  height: 2.7em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

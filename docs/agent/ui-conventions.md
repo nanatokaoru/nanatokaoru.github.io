@@ -46,6 +46,7 @@
 ## 4. 排版规则
 
 - 卡片标题 15px + `text-wrap: pretty`；**不要** `balance`。
+- 同一行卡片的标题区高度必须固定（如章节卡 `.name { height: 2.7em }` 固定两行 + `line-clamp: 2`）：标题有一行的也有两行的，靠内容撑高会让整行卡片底边参差不齐。
 - 中文长标题默认 `word-break: auto-phrase` 贪心排满；标题尾部年份括号加 `.title-year { white-space: nowrap }`。
 - 文章页 h1 例外：**不含冒号**的单句标题才加 `is-balanced`（`text-wrap: balance`），避免末行只剩两三个字；含冒号的「栏目：人名」标题必须贪心，否则 balance 会从人名中间断开。
 - 阅读栏宽 `.article-page { max-width: 720px }`（正文约 640px，一行 40 字上下），不要再放宽。

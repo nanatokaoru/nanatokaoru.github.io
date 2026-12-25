@@ -679,6 +679,8 @@ h1 {
 .chapter-anchor {
   scroll-margin-top: 24px;
   min-width: 0;
+  /* 作为网格项拉满行高，卡片再撑满它：名字两行的行与一行的行，底边都齐 */
+  display: flex;
 }
 
 .volume-jump a {
