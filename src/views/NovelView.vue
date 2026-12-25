@@ -137,6 +137,47 @@ function toggleVolume(volume: number) {
   openVolumes.value = next
 }
 
+/*
+ * 卷展开/收起用 height 过渡，而不是 grid-template-rows: 0fr→1fr：
+ * 后者在旧版 Safari 上不支持插值，iOS 内置浏览器会直接跳变。
+ * 搜索时（所有卷同时张开）和系统开启「减少动态效果」时不做动画，避免整屏一起抖。
+ */
+function foldInstant() {
+  if (tocQuery.value.trim()) return true
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function onFoldEnter(el: Element) {
+  const box = el as HTMLElement
+  if (foldInstant()) {
+    box.style.height = 'auto'
+    return
+  }
+  box.style.height = '0px'
+  // 先让 0 高度落定一帧，否则浏览器会把两次赋值合并成一次，看不到过渡
+  requestAnimationFrame(() => {
+    box.style.height = `${box.scrollHeight}px`
+  })
+}
+
+function onFoldAfterEnter(el: Element) {
+  const box = el as HTMLElement
+  box.style.height = ''
+  box.style.overflow = ''
+}
+
+function onFoldLeave(el: Element) {
+  const box = el as HTMLElement
+  if (foldInstant()) {
+    box.style.height = '0px'
+    return
+  }
+  box.style.height = `${box.scrollHeight}px`
+  requestAnimationFrame(() => {
+    box.style.height = '0px'
+  })
+}
+
 function scrollToCurrent() {
   const panel = tocPanel.value
   const current = panel?.querySelector<HTMLElement>('.toc-item.current')
@@ -271,85 +312,96 @@ function novelLink(n: number) {
 
     <div v-if="tocOpen && tocCount" class="toc-backdrop" @click="tocOpen = false" />
 
-    <div v-if="tocOpen && tocCount" id="novel-toc" ref="tocPanel" class="toc-panel">
-      <div class="toc-head">
-        <input
-          v-model="tocQuery"
-          type="search"
-          class="toc-input"
-          placeholder="搜索话号或标题，如 151 / 纾压"
-          aria-label="在目录中搜索话号或标题"
-        />
-        <span class="toc-hit">{{ filteredCatalog.length }} / {{ catalog.length }}</span>
-      </div>
+    <Transition name="toc">
+      <div v-if="tocOpen && tocCount" id="novel-toc" ref="tocPanel" class="toc-panel">
+        <div class="toc-head">
+          <input
+            v-model="tocQuery"
+            type="search"
+            class="toc-input"
+            placeholder="搜索话号或标题，如 151 / 纾压"
+            aria-label="在目录中搜索话号或标题"
+          />
+          <span class="toc-hit">{{ filteredCatalog.length }} / {{ catalog.length }}</span>
+        </div>
 
-      <nav class="toc" aria-label="文稿目录">
-        <section
-          v-for="group in volumes"
-          :key="group.volume"
-          class="toc-group"
-          :class="{ 'is-current': group.items.some((item) => item.num === num) }"
-        >
-          <h2 class="toc-vol">
-            <button
-              type="button"
-              class="toc-vol-btn"
-              :aria-expanded="isVolumeOpen(group.volume)"
-              @click="toggleVolume(group.volume)"
+        <nav class="toc" aria-label="文稿目录">
+          <section
+            v-for="group in volumes"
+            :key="group.volume"
+            class="toc-group"
+            :class="{ 'is-current': group.items.some((item) => item.num === num) }"
+          >
+            <h2 class="toc-vol">
+              <button
+                type="button"
+                class="toc-vol-btn"
+                :aria-expanded="isVolumeOpen(group.volume)"
+                @click="toggleVolume(group.volume)"
+              >
+                <span class="toc-vol-caret" :class="{ open: isVolumeOpen(group.volume) }" />
+                <span class="toc-vol-name">第 {{ group.volume }} 卷</span>
+                <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+              </button>
+            </h2>
+            <Transition
+              name="vol"
+              @enter="onFoldEnter"
+              @after-enter="onFoldAfterEnter"
+              @leave="onFoldLeave"
             >
-              <span class="toc-vol-caret" :class="{ open: isVolumeOpen(group.volume) }" />
-              <span class="toc-vol-name">第 {{ group.volume }} 卷</span>
-              <span class="toc-vol-meta">{{ group.items.length }} 话</span>
-            </button>
-          </h2>
-          <div v-if="isVolumeOpen(group.volume)" class="toc-grid">
-            <RouterLink
-              v-for="item in group.items"
-              :key="item.num"
-              class="toc-item"
-              :class="{ current: item.num === num }"
-              :aria-current="item.num === num ? 'page' : undefined"
-              :to="novelLink(item.num)"
-              @click="tocOpen = false"
-            >
-              <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
-              <span class="toc-name">{{ item.title }}</span>
-            </RouterLink>
-          </div>
-        </section>
-        <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
-      </nav>
+              <div v-if="isVolumeOpen(group.volume)" class="toc-fold">
+                <div class="toc-grid">
+                  <RouterLink
+                    v-for="item in group.items"
+                    :key="item.num"
+                    class="toc-item"
+                    :class="{ current: item.num === num }"
+                    :aria-current="item.num === num ? 'page' : undefined"
+                    :to="novelLink(item.num)"
+                    @click="tocOpen = false"
+                  >
+                    <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
+                    <span class="toc-name">{{ item.title }}</span>
+                  </RouterLink>
+                </div>
+              </div>
+            </Transition>
+          </section>
+          <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
+        </nav>
 
-      <div class="toc-jump">
-        <RouterLink
-          v-if="neighbors.prev"
-          class="toc-jump-link"
-          :to="novelLink(neighbors.prev.num)"
-          @click="tocOpen = false"
-        >
-          <span class="toc-jump-dir">← 上一话</span>
-          <span class="toc-jump-name">{{ neighbors.prev.title }}</span>
-        </RouterLink>
-        <span v-else class="toc-jump-link is-empty">
-          <span class="toc-jump-dir">← 上一话</span>
-          <span class="toc-jump-name">已经是第一话</span>
-        </span>
+        <div class="toc-jump">
+          <RouterLink
+            v-if="neighbors.prev"
+            class="toc-jump-link"
+            :to="novelLink(neighbors.prev.num)"
+            @click="tocOpen = false"
+          >
+            <span class="toc-jump-dir">← 上一话</span>
+            <span class="toc-jump-name">{{ neighbors.prev.title }}</span>
+          </RouterLink>
+          <span v-else class="toc-jump-link is-empty">
+            <span class="toc-jump-dir">← 上一话</span>
+            <span class="toc-jump-name">已经是第一话</span>
+          </span>
 
-        <RouterLink
-          v-if="neighbors.next"
-          class="toc-jump-link next"
-          :to="novelLink(neighbors.next.num)"
-          @click="tocOpen = false"
-        >
-          <span class="toc-jump-dir">下一话 →</span>
-          <span class="toc-jump-name">{{ neighbors.next.title }}</span>
-        </RouterLink>
-        <span v-else class="toc-jump-link next is-empty">
-          <span class="toc-jump-dir">下一话 →</span>
-          <span class="toc-jump-name">已经是最后一话</span>
-        </span>
+          <RouterLink
+            v-if="neighbors.next"
+            class="toc-jump-link next"
+            :to="novelLink(neighbors.next.num)"
+            @click="tocOpen = false"
+          >
+            <span class="toc-jump-dir">下一话 →</span>
+            <span class="toc-jump-name">{{ neighbors.next.title }}</span>
+          </RouterLink>
+          <span v-else class="toc-jump-link next is-empty">
+            <span class="toc-jump-dir">下一话 →</span>
+            <span class="toc-jump-name">已经是最后一话</span>
+          </span>
+        </div>
       </div>
-    </div>
+    </Transition>
 
     <main v-if="loading" class="sheet empty">
       <div class="paper">
@@ -524,19 +576,54 @@ function novelLink(n: number) {
     0 0 0 1px var(--color-hairline);
   scrollbar-width: thin;
   transform: translateX(-50%);
-  animation: toc-in 170ms var(--motion-ease);
 }
 
-@keyframes toc-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -6px);
-  }
+/* 开面板和关面板都交代一下，直接把 700px 的板子拍上去太生硬 */
+.toc-enter-active {
+  transition:
+    opacity 180ms var(--motion-ease),
+    transform 180ms var(--motion-ease);
+}
+
+.toc-leave-active {
+  transition:
+    opacity 130ms ease,
+    transform 130ms ease;
+  pointer-events: none;
+}
+
+.toc-enter-from,
+.toc-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -6px);
+}
+
+/* 卷内容折叠：高度过渡，容器裁切 */
+.toc-fold {
+  display: block;
+}
+
+.vol-enter-active,
+.vol-leave-active {
+  overflow: hidden;
+  transition: height 190ms var(--motion-ease);
+}
+
+.vol-leave-active {
+  transition-duration: 160ms;
+}
+
+.vol-enter-from,
+.vol-leave-to {
+  height: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toc-panel {
-    animation: none;
+  .toc-enter-active,
+  .toc-leave-active,
+  .vol-enter-active,
+  .vol-leave-active {
+    transition: none;
   }
 }
 
