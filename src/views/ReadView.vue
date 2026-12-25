@@ -584,13 +584,32 @@ onUnmounted(() => {
   >
     <header class="toolbar">
       <div class="toolbar-main">
-        <button type="button" class="back" @click="goBack">返回</button>
+        <button type="button" class="back" aria-label="返回" title="返回" @click="goBack">
+          <svg class="back-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M12.5 8H3.6" />
+            <path d="M7.2 3.6 3.2 8l4 4.4" />
+          </svg>
+          <span class="back-text">返回</span>
+        </button>
         <div class="title">
           {{ activeSegment?.title }}
           <span v-if="activeSegment?.incomplete" class="warn">暂无完整页</span>
         </div>
         <span class="page-num">{{ pageLabel }}</span>
-        <RouterLink v-if="novelHref" class="chip doc-link" :to="novelHref">小说文稿</RouterLink>
+        <RouterLink
+          v-if="novelHref"
+          class="chip doc-link"
+          :to="novelHref"
+          aria-label="小说文稿"
+          title="小说文稿"
+        >
+          <svg class="doc-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M3.6 2.6h5.6L12.4 6v7.4H3.6z" />
+            <path d="M9 2.6V6.2h3.2" />
+            <path d="M5.6 9h4.8M5.6 11.4h3.2" />
+          </svg>
+          <span class="doc-text">小说文稿</span>
+        </RouterLink>
         <div v-if="source === 'chapter'" class="chapter-jump desktop-only">
           <button
             type="button"
@@ -851,11 +870,35 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   padding: 1px 8px 0;
   border: 0;
   border-radius: 999px;
   background: none;
   cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.back-icon {
+  display: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.doc-icon {
+  display: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .back:hover {
@@ -1169,6 +1212,41 @@ onUnmounted(() => {
 
   .nav-btn.right {
     right: calc(8px + env(safe-area-inset-right, 0px));
+  }
+
+  /*
+   * 手机上的真实字体度量比 Chrome 宽（iOS 用 SF/PingFang，同样 430px 下
+   * 一排文字要多吃十几像素），原本右侧只剩 14px 余量，「设置」会被挤出屏幕。
+   * 窄屏把「返回」「小说文稿」收成图标，换来 80px 以上的余量。
+   */
+  .toolbar-main {
+    gap: 8px;
+  }
+
+  .back {
+    width: 32px;
+    padding: 0;
+  }
+
+  .back-text {
+    display: none;
+  }
+
+  .back-icon {
+    display: block;
+  }
+
+  .doc-link {
+    width: 32px;
+    padding: 0;
+  }
+
+  .doc-text {
+    display: none;
+  }
+
+  .doc-icon {
+    display: block;
   }
 }
 
