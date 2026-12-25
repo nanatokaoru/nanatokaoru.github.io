@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
+import BackLink from '@/components/BackLink.vue'
 import PortraitCrop from '@/components/PortraitCrop.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import {
@@ -659,7 +660,7 @@ async function save() {
 
 <template>
   <div class="page edit-page">
-    <RouterLink class="back muted" :to="{ name: 'world' }">返回世界观</RouterLink>
+    <BackLink :to="{ name: 'world' }" label="返回世界观" />
     <h1 class="display-title">编辑世界观</h1>
     <p class="lead muted">
       改完保存，会写回本地文件，世界观页刷新后就是新内容。角色编号在新增时确定，之后不能改。
@@ -1071,10 +1072,8 @@ async function save() {
 </template>
 
 <style scoped>
-.back {
-  display: inline-block;
+.back-link {
   margin-bottom: 14px;
-  font-size: 14px;
 }
 
 h1 {
@@ -1461,3 +1460,4 @@ label.file {
   }
 }
 </style>
+

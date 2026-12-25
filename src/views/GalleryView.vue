@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import BackLink from '@/components/BackLink.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import GalleryCard from '@/components/GalleryCard.vue'
 import MissingNotice from '@/components/MissingNotice.vue'
@@ -62,9 +63,10 @@ function cardLabel(item: { index: number; leftImageUrl: string; rightImageUrl?: 
   <MissingNotice v-if="!meta || !kind" />
   <div v-else class="page gallery-page">
     <nav class="top">
-      <RouterLink class="back muted" :to="{ name: 'part', params: { part: meta.id } }">
-        返回{{ meta.label }}
-      </RouterLink>
+      <BackLink
+        :to="{ name: 'part', params: { part: meta.id } }"
+        :label="`返回${meta.label}`"
+      />
       <h1 class="display-title">{{ meta.label }} · {{ kindLabel }}（{{ items.length }}）</h1>
     </nav>
 
@@ -88,10 +90,8 @@ function cardLabel(item: { index: number; leftImageUrl: string; rightImageUrl?: 
   margin-bottom: 24px;
 }
 
-.back {
-  display: inline-block;
+.back-link {
   margin-bottom: 8px;
-  font-size: 14px;
 }
 
 h1 {
@@ -114,3 +114,4 @@ h1 {
   }
 }
 </style>
+

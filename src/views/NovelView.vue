@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BackLink from '@/components/BackLink.vue'
 import { isPartId } from '@/data/catalog'
 import {
   PARTS,
@@ -247,24 +248,11 @@ function novelLink(n: number) {
 <template>
   <div class="novel-page">
     <header class="novel-bar" :class="{ 'is-hidden': barHidden }">
-      <RouterLink
-        v-if="part"
-        class="chip chip-icon"
-        :to="{ name: 'part', params: { part } }"
-        aria-label="返回篇章"
-        title="返回篇章"
-      >
-        ←
-      </RouterLink>
-      <RouterLink
-        v-else
-        class="chip chip-icon"
-        :to="{ name: 'home' }"
-        aria-label="返回专题"
-        title="返回专题"
-      >
-        ←
-      </RouterLink>
+      <BackLink
+        variant="icon"
+        :to="part ? { name: 'part', params: { part } } : { name: 'home' }"
+        :label="part ? '返回篇章' : '返回专题'"
+      />
 
       <p class="bar-title" :title="barText">{{ barText }}</p>
 
@@ -495,14 +483,6 @@ function novelLink(n: number) {
   transition: color 160ms ease, box-shadow 160ms ease;
 }
 
-/* 返回：手机上收成图标，别和标题、目录抢一行 */
-.chip-icon {
-  width: 32px;
-  padding: 0;
-  justify-content: center;
-  font-size: 15px;
-  line-height: 1;
-}
 
 .chip-count {
   font-size: 11px;

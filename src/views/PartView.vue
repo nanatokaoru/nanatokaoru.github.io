@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BackLink from '@/components/BackLink.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import ChapterCard from '@/components/ChapterCard.vue'
 import MissingNotice from '@/components/MissingNotice.vue'
@@ -213,7 +214,7 @@ const galleries = computed(() => {
   <MissingNotice v-if="!meta" />
   <div v-else class="page part-page">
     <nav class="top">
-      <RouterLink class="back muted" :to="{ name: 'home' }">返回专题</RouterLink>
+      <BackLink :to="{ name: 'home' }" label="返回专题" />
       <h1 class="display-title">{{ meta.label }}</h1>
       <RouterLink
         v-if="resume"
@@ -393,10 +394,8 @@ const galleries = computed(() => {
   margin-bottom: 24px;
 }
 
-.back {
-  display: inline-block;
+.back-link {
   margin-bottom: 8px;
-  font-size: 14px;
 }
 
 h1 {
@@ -699,3 +698,4 @@ h1 {
   }
 }
 </style>
+

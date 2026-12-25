@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import BackLink from '@/components/BackLink.vue'
 import { listParts } from '@/data/catalog'
 import { novelCatalog, novelTotalChars, type NovelChapterInfo } from '@/data/novel'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
@@ -96,7 +97,7 @@ function wan(chars: number): string {
 <template>
   <div class="index-page">
     <header class="index-bar">
-      <RouterLink class="chip" :to="{ name: 'home' }">返回专题</RouterLink>
+      <BackLink variant="icon" :to="{ name: 'home' }" label="返回专题" />
       <span class="bar-title">小说文稿 · 全部卷</span>
       <RouterLink class="chip" :to="{ name: 'part', params: { part: 'main' } }">漫画阅读</RouterLink>
     </header>

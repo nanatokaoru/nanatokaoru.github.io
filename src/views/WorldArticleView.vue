@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import BackLink from '@/components/BackLink.vue'
 import ProseContent from '@/components/ProseContent.vue'
 import { outlineOf, parseProse } from '@/components/prose'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
@@ -57,9 +58,10 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 <template>
   <div class="page article-page">
     <nav class="top">
-      <RouterLink class="back muted" :to="{ name: 'world', hash: '#world-analysis' }">
-        返回世界观
-      </RouterLink>
+      <BackLink
+        :to="{ name: 'world', hash: '#world-analysis' }"
+        label="返回世界观"
+      />
     </nav>
 
     <template v-if="article">
@@ -147,11 +149,6 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 
 .top {
   margin-bottom: 26px;
-}
-
-.back {
-  display: inline-block;
-  font-size: 14px;
 }
 
 .article-head {
@@ -363,3 +360,4 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
   }
 }
 </style>
+

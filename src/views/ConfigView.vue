@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import BackLink from '@/components/BackLink.vue'
 import {
   chapterVolumeLabel,
   listChapterSpans,
@@ -117,7 +118,7 @@ async function save() {
 
 <template>
   <div class="page config-page">
-    <RouterLink class="back muted" :to="{ name: 'home' }">返回专题</RouterLink>
+    <BackLink :to="{ name: 'home' }" label="返回专题" />
     <h1 class="display-title">章节范围</h1>
     <p class="lead muted">
       每一话现在从哪一页读到哪一页。改起止或标题后保存，阅读页会按新的页码打开。保存只在本地开发服务里写入章节文件。
@@ -222,10 +223,8 @@ async function save() {
   padding-bottom: 96px;
 }
 
-.back {
-  display: inline-block;
+.back-link {
   margin-bottom: 8px;
-  font-size: 14px;
 }
 
 h1 {
@@ -387,3 +386,4 @@ img {
   cursor: default;
 }
 </style>
+

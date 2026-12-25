@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import BackLink from '@/components/BackLink.vue'
 import CharacterDialog from '@/components/CharacterDialog.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { layoutRelationEdges, type LayoutEdge } from '@/data/relationLayout'
@@ -150,7 +151,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 <template>
   <div class="page world-page">
     <nav class="top">
-      <RouterLink class="back muted" :to="{ name: 'home' }">返回首页</RouterLink>
+      <BackLink :to="{ name: 'home' }" label="返回专题" />
       <h1 class="display-title">世界观</h1>
       <p class="lead muted">
         草案。地图与角色整理自原作已确认的设定；上面的原著拆解与作者访谈，针对作品本身。
@@ -374,9 +375,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   margin-bottom: 40px;
 }
 
-.back {
-  display: inline-block;
-  font-size: 14px;
+.back-link {
   margin-bottom: 14px;
 }
 
@@ -948,3 +947,4 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   }
 }
 </style>
+
