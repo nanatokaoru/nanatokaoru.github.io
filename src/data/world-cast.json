@@ -8,39 +8,39 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/nana.png"
+          "src": "/characters/nana.webp"
         },
         {
           "label": "风衣",
-          "src": "/characters/nana-sheet-1.png"
+          "src": "/characters/nana-sheet-1.webp"
         },
         {
           "label": "夏装校服",
-          "src": "/characters/nana-sheet-2.png"
+          "src": "/characters/nana-sheet-2.webp"
         },
         {
           "label": "家居服",
-          "src": "/characters/nana-sheet-3.png"
+          "src": "/characters/nana-sheet-3.webp"
         },
         {
           "label": "家教服",
-          "src": "/characters/nana-sheet-5.png"
+          "src": "/characters/nana-sheet-5.webp"
         },
         {
           "label": "和服",
-          "src": "/characters/nana-sheet-4.png"
+          "src": "/characters/nana-sheet-4.webp"
         },
         {
           "label": "死库水",
-          "src": "/characters/nana-sheet-6.jpg"
+          "src": "/characters/nana-sheet-6.webp"
         },
         {
           "label": "家居服",
-          "src": "/characters/nana-sheet-7.png"
+          "src": "/characters/nana-sheet-7.webp"
         },
         {
           "label": "COS服1",
-          "src": "/characters/nana-sheet-8.png"
+          "src": "/characters/nana-sheet-8.webp"
         }
       ],
       "portrait": "/characters/nana-card.jpg",
@@ -148,7 +148,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/kaoru.png"
+          "src": "/characters/kaoru.webp"
         }
       ],
       "portrait": "/characters/kaoru-card.jpg",
@@ -264,7 +264,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/ryoko.png"
+          "src": "/characters/ryoko.webp"
         }
       ],
       "portrait": "/characters/ryoko-card.jpg",
@@ -356,7 +356,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/yukari.png"
+          "src": "/characters/yukari.webp"
         }
       ],
       "portrait": "/characters/yukari-card.jpg",
@@ -432,7 +432,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/jumanzi.png"
+          "src": "/characters/jumanzi.webp"
         }
       ],
       "portrait": "/characters/jumanzi-card.jpg",
@@ -495,7 +495,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/hiroshi.png"
+          "src": "/characters/hiroshi.webp"
         }
       ],
       "portrait": "/characters/hiroshi-card.jpg",
@@ -583,7 +583,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/kikuko.png"
+          "src": "/characters/kikuko.webp"
         }
       ],
       "portrait": "/characters/kikuko-card.jpg",
@@ -789,7 +789,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/ai.png"
+          "src": "/characters/ai.webp"
         }
       ],
       "portrait": "/characters/ai-card.jpg",
@@ -852,7 +852,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/miyu.png"
+          "src": "/characters/miyu.webp"
         }
       ],
       "portrait": "/characters/miyu-card.jpg",
@@ -920,7 +920,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/shinobu.png"
+          "src": "/characters/shinobu.webp"
         }
       ],
       "portrait": "/characters/shinobu-card.jpg",
@@ -1000,7 +1000,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/nanafather.png"
+          "src": "/characters/nanafather.webp"
         }
       ],
       "portrait": "/characters/nanafather-card.jpg",
@@ -1072,7 +1072,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/waka.png"
+          "src": "/characters/waka.webp"
         }
       ],
       "portrait": "/characters/waka-card.jpg",
@@ -1318,7 +1318,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/asuka.png"
+          "src": "/characters/asuka.webp"
         }
       ],
       "portrait": "/characters/asuka-card.jpg",
@@ -1390,7 +1390,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/jingzi.png"
+          "src": "/characters/jingzi.webp"
         }
       ],
       "portrait": "/characters/jingzi-card.jpg",
@@ -1509,7 +1509,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/dianzhu.png"
+          "src": "/characters/dianzhu.webp"
         }
       ],
       "portrait": "/characters/dianzhu-card.jpg",
@@ -1572,7 +1572,7 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/kiyohiko.png"
+          "src": "/characters/kiyohiko.webp"
         }
       ],
       "portrait": "/characters/kiyohiko-card.jpg",
@@ -1761,11 +1761,11 @@
       "sheets": [
         {
           "label": "三视图",
-          "src": "/characters/yao.png"
+          "src": "/characters/yao.webp"
         },
         {
           "label": "校服",
-          "src": "/characters/yao-sheet-1.png"
+          "src": "/characters/yao-sheet-1.webp"
         }
       ],
       "portrait": "/characters/yao-card.jpg",
