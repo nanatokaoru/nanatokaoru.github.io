@@ -41,11 +41,23 @@ const { ready, settle } = useImagesReady(() => [left.value, right.value])
 .gallery-card {
   display: flex;
   flex-direction: column;
+  /*
+   * 双页图册一次 130 张卡；屏幕外的卡跳过布局与绘制，滚动只算视口附近那一屏。
+   * auto 关键字记住真实高度，估算值只影响还没渲染过的区域。
+   */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
   /* Dual cards must not clip; single cards keep rounding tidy */
   overflow: hidden;
   transition:
     transform var(--motion-duration) var(--motion-ease),
     box-shadow var(--motion-duration) ease;
+}
+
+@media (min-width: 900px) {
+  .gallery-card {
+    contain-intrinsic-size: auto 300px;
+  }
 }
 
 .gallery-card.is-dual {

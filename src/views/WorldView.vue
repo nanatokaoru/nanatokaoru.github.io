@@ -616,8 +616,11 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 
 .group-preview {
   display: none;
-  flex: 1 0 100%;
-  margin: 2px 0 0 22px;
+  /* 100% 再叠左外边距必然超出容器，改成内边距 + min-width:0，整页不再多出 2px 横滑 */
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 2px 0 0;
+  padding-left: 22px;
   font-size: 12.5px;
   line-height: 1.6;
 }

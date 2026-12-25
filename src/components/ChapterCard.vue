@@ -51,9 +51,22 @@ const { ready, settle } = useImagesReady(() => [src.value])
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /*
+   * 篇章页一次铺 160 多张卡（页面高 3 万多 px），屏幕外的卡没必要参与布局和绘制。
+   * auto 关键字会在首次渲染后记住真实高度，估算值只在「还没渲染过的区域」生效。
+   */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
   transition:
     transform var(--motion-duration) var(--motion-ease),
     box-shadow var(--motion-duration) ease;
+}
+
+/* 宽屏一行放得下更多卡，单卡更矮，估算值跟着收 */
+@media (min-width: 720px) {
+  .chapter-card {
+    contain-intrinsic-size: auto 268px;
+  }
 }
 
 .chapter-card:hover {
