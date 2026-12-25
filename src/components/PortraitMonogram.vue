@@ -33,7 +33,7 @@ const initial = computed(() => (props.id || '?').charAt(0).toUpperCase())
   justify-content: center;
   gap: 9%;
   padding: 14% 10%;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background-color: var(--color-frame);
   background-image: radial-gradient(120% 92% at 50% 0%, rgba(176, 61, 110, 0.18), transparent 72%);
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.18);

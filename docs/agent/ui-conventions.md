@@ -13,7 +13,11 @@
 | `--color-accent-soft` | `#d45d8d` | 次级强调 |
 | `--color-text` | `#3b2a33` | 正文 |
 | `--color-muted` | `#7a5a68` | 说明文字 |
-| `--radius-card` | `12px` | 卡片圆角 |
+| `--radius-xs` / `--radius-sm` | `4px` / `6px` | 角标、内嵌小图与小方块 |
+| `--radius-md` | `8px` | 按钮、输入、缩略图 |
+| `--radius-lg` | `12px` | 卡片、面板（含旧 `--radius-card`） |
+| `--radius-xl` | `16px` | 浮层、弹窗、对话气泡 |
+| `--radius-pill` / `--radius-circle` | `999px` / `50%` | 胶囊控件、正圆图标按钮 |
 | `--shadow-card` | `0 4px 16px rgba(59,42,51,.08)` | 卡片投影 |
 | `--font-display` | Noto Serif SC 等系统宋 | 标题（`.display-title`） |
 | `--font-body` | Noto Sans SC 等系统黑 | 正文 |

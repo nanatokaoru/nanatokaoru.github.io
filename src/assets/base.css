@@ -13,7 +13,18 @@
   /* 细描边与浅色悬浮底：深色下需要反转，否则线条在暗底上看不见 */
   --color-hairline: rgba(59, 42, 51, 0.12);
   --color-hover-soft: rgba(59, 42, 51, 0.05);
-  --radius-card: 12px;
+  /*
+   * 圆角只留这几档，别在组件里写像素值：
+   * xs 角标/小标签 · sm 内嵌小图与小方块 · md 按钮/输入/缩略图 · lg 卡片/面板 · xl 浮层/弹窗/气泡
+   * pill 胶囊控件 · circle 正圆（图标按钮）。改风格只动这里。
+   */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
   --shadow-card: 0 4px 16px rgba(59, 42, 51, 0.08);
   --shadow-btn: 0 6px 14px rgba(59, 42, 51, 0.14);
   --shadow-btn-hover: 0 10px 20px rgba(59, 42, 51, 0.18);

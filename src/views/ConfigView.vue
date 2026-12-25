@@ -248,7 +248,7 @@ h1 {
 .parts {
   display: inline-flex;
   border: 1px solid var(--color-hairline);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--color-surface);
 }
@@ -281,7 +281,7 @@ h1 {
 .table-wrap {
   overflow-x: auto;
   background: var(--color-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
@@ -322,7 +322,7 @@ tr.dirty {
   min-height: 36px;
   padding: 6px 8px;
   border: 1px solid var(--color-hairline);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font: inherit;
 }
 
@@ -331,7 +331,7 @@ tr.dirty {
   min-height: 36px;
   padding: 6px 8px;
   border: 1px solid var(--color-hairline);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
@@ -354,7 +354,7 @@ img {
   max-width: 72px;
   object-fit: contain;
   background: var(--color-frame);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .open {

@@ -158,7 +158,7 @@ img {
 
 .badge {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(176, 61, 110, 0.12);
   color: var(--color-accent-ink);
   font-size: 11px;
@@ -168,7 +168,7 @@ img {
   display: inline-block;
   margin-left: 4px;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.35);
   color: var(--color-accent-ink);
   font-size: 10px;

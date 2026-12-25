@@ -194,7 +194,7 @@ onUnmounted(() => {
 .crop-dialog {
   width: min(100%, 420px);
   padding: 20px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
@@ -210,7 +210,7 @@ onUnmounted(() => {
   aspect-ratio: 3 / 4;
   margin: 12px auto;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-frame);
   cursor: grab;
   touch-action: none;

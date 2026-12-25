@@ -107,13 +107,13 @@ onUnmounted(() => observer?.disconnect())
   margin-bottom: 16px;
   padding: 16px;
   background: var(--color-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
 .volume-cover {
   background: var(--color-frame);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0;
   overflow: hidden;
 }

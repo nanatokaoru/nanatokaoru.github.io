@@ -460,7 +460,7 @@ onBeforeUnmount(() => {
   height: 26px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: rgba(36, 16, 26, 0.55);
   color: #fff;
   font-size: 16px;
@@ -483,7 +483,7 @@ onBeforeUnmount(() => {
   max-width: 230px;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface, #fff);
   color: var(--color-text, #2c1a24);
   box-shadow: 0 8px 22px rgba(60, 20, 40, 0.18);
@@ -502,7 +502,7 @@ onBeforeUnmount(() => {
   height: 12px;
   background: inherit;
   transform: rotate(45deg);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 .live2d-bubble-enter-active,
@@ -526,7 +526,7 @@ onBeforeUnmount(() => {
   min-height: 34px;
   padding: 6px 14px;
   border: 1px solid var(--color-border, rgba(176, 61, 110, 0.35));
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface, #fff);
   color: var(--color-accent, #b03d6e);
   font-size: 12px;

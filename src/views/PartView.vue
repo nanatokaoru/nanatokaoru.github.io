@@ -448,7 +448,7 @@ h1 {
   max-width: 100%;
   min-height: 40px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-hairline);
   color: var(--color-text);
@@ -520,7 +520,7 @@ h1 {
 
 .special-card {
   display: block;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-card);
   transition:
@@ -630,7 +630,7 @@ h1 {
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--color-hairline);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -648,7 +648,7 @@ h1 {
   min-width: 44px;
   padding: 0 14px;
   border: 1px solid var(--color-hairline);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
@@ -687,7 +687,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-hairline);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
@@ -739,7 +739,7 @@ h1 {
   margin-bottom: 28px;
   padding: 18px 20px 16px;
   background: var(--color-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 

@@ -173,7 +173,7 @@ onUnmounted(() => {
   grid-template-columns: 1fr 1fr;
   width: 100%;
   background: #1a1518;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   overflow: hidden;
 }
 
@@ -196,6 +196,6 @@ onUnmounted(() => {
   font-size: 13px;
   text-align: center;
   background: var(--color-surface);
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 </style>

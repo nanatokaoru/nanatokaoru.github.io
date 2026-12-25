@@ -158,7 +158,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
 
 .hero-visual {
   background: var(--color-frame);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   padding: 16px;
   box-shadow: var(--shadow-card);
 }
@@ -169,7 +169,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
   height: auto;
   max-height: min(68vh, 520px);
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .eyebrow {
@@ -196,7 +196,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
 
 .tags li {
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-frame);
   color: var(--color-muted);
   font-size: 13px;

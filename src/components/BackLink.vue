@@ -49,7 +49,7 @@ const props = withDefaults(
   font-size: 14px;
   line-height: 1;
   text-decoration: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition:
     color 160ms ease,
     box-shadow 160ms ease,

@@ -216,7 +216,7 @@ function wan(chars: number): string {
   align-items: center;
   height: 32px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
   color: var(--color-muted);
@@ -305,7 +305,7 @@ function wan(chars: number): string {
   gap: 12px;
   min-height: 132px;
   padding: 14px 16px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-hairline);
   transition: transform 160ms var(--motion-ease), color 160ms ease;
@@ -317,7 +317,7 @@ function wan(chars: number): string {
   width: 56px;
   height: 80px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--color-frame);
   box-shadow: 0 1px 4px rgba(59, 42, 51, 0.16);
 }
@@ -359,7 +359,7 @@ function wan(chars: number): string {
   flex: 0 0 auto;
   margin-left: auto;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-frame);
   font-size: 11px;
   font-variant-numeric: tabular-nums;

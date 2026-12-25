@@ -772,7 +772,7 @@ function novelLink(n: number) {
   padding: 0 14px;
   /* 浏览器给 button 的默认 outset 描边会在深色/浅色下变成一圈脏灰边，必须显式清掉 */
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
   color: var(--color-muted);
@@ -815,7 +815,7 @@ function novelLink(n: number) {
   z-index: 20;
   width: min(332px, calc(100vw - 32px));
   padding: 6px 14px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow:
     0 16px 38px rgba(59, 42, 51, 0.16),
@@ -847,7 +847,7 @@ function novelLink(n: number) {
   flex: 0 0 auto;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-bg);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
@@ -856,7 +856,7 @@ function novelLink(n: number) {
   height: 26px;
   padding: 0 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   font-size: 12px;
   color: var(--color-muted);
@@ -918,7 +918,7 @@ function novelLink(n: number) {
   padding: 0 clamp(12px, 3vw, 18px) 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow:
     0 20px 46px rgba(59, 42, 51, 0.22),
@@ -994,7 +994,7 @@ function novelLink(n: number) {
   height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   box-shadow: inset 0 0 0 1px var(--color-hairline);
   color: var(--color-text);
@@ -1047,7 +1047,7 @@ function novelLink(n: number) {
   gap: 2px;
   min-width: 0;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-bg);
   color: var(--color-text);
   transition: color 140ms ease, background 140ms ease;
@@ -1166,7 +1166,7 @@ function novelLink(n: number) {
   align-items: flex-start;
   min-width: 0;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   line-height: 1.45;
   color: var(--color-text);
@@ -1204,7 +1204,7 @@ function novelLink(n: number) {
   width: 5px;
   height: 5px;
   margin-left: auto;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--color-accent);
   opacity: 0.5;
 }
@@ -1234,7 +1234,7 @@ function novelLink(n: number) {
 /* 标题、元信息、正文同处一块不透明纸面：文字不再直接压在页面底色/渐变上 */
 .paper {
   padding: clamp(22px, 5vw, 34px) clamp(18px, 4.6vw, 30px) clamp(26px, 5vw, 36px);
-  border-radius: calc(var(--radius-card) + 4px);
+  border-radius: calc(var(--radius-lg) + 4px);
   background: var(--color-surface);
   box-shadow: 0 2px 10px rgba(59, 42, 51, 0.05), inset 0 0 0 1px rgba(59, 42, 51, 0.04);
 }
@@ -1301,7 +1301,7 @@ function novelLink(n: number) {
   align-items: center;
   height: 36px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: #fff;
   font-size: 13px;
@@ -1333,7 +1333,7 @@ function novelLink(n: number) {
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   transition: transform 200ms var(--motion-ease);

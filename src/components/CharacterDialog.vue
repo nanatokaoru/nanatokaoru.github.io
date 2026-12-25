@@ -302,7 +302,7 @@ onUnmounted(() => {
   width: min(1400px, 96vw);
   height: min(92dvh, 960px);
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: 0 24px 60px rgba(59, 42, 51, 0.22);
   outline: none;
@@ -343,7 +343,7 @@ onUnmounted(() => {
   height: 40px;
   margin: -4px -8px 0 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-muted);
   cursor: pointer;
@@ -388,7 +388,7 @@ onUnmounted(() => {
   min-height: 0;
   margin: 0;
   padding: 12px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
@@ -436,7 +436,7 @@ onUnmounted(() => {
   width: 88px;
   padding: 6px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
   cursor: pointer;
@@ -453,7 +453,7 @@ onUnmounted(() => {
   height: 64px;
   object-fit: cover;
   pointer-events: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .thumb-label {
@@ -510,7 +510,7 @@ onUnmounted(() => {
   width: 40px;
   height: 40px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   cursor: pointer;
@@ -523,7 +523,7 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   font-size: 28px;
@@ -548,7 +548,7 @@ onUnmounted(() => {
   justify-content: center;
   gap: 6px;
   margin-bottom: 18px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-frame);
   overflow: hidden;
 }
@@ -674,7 +674,7 @@ onUnmounted(() => {
   max-width: 50%;
   padding: 6px 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -767,7 +767,7 @@ onUnmounted(() => {
   .sheet {
     width: 100%;
     height: 90dvh;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
 
   .head {

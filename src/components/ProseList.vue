@@ -68,7 +68,7 @@ defineProps<{ ordered: boolean; items: ListItem[] }>()
   max-width: 100%;
   margin: 0 3px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-frame);
   color: var(--color-muted);
   font-size: 11.5px;

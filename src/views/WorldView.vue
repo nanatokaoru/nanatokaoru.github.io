@@ -529,7 +529,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 
 .sections a {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-frame);
   color: var(--color-muted);
   font-size: 13px;
@@ -695,7 +695,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-frame);
 }
 
@@ -806,7 +806,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   margin: 0 0 12px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   /* 卡片会从它下面穿过去，底色必须实心，不然立绘透上来一片花 */
   background: var(--color-surface);
   backdrop-filter: none;
@@ -916,7 +916,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   left: 12px;
   width: calc(100% - 24px);
   height: calc(100% - 12px);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   object-fit: cover;
 }
 
@@ -957,7 +957,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 .diagram-scroll {
   overflow-x: auto;
   background: var(--color-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 12px;
 }
@@ -1113,7 +1113,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
     left: 8px;
     width: calc(100% - 16px);
     height: calc(100% - 8px);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
 
   .portrait.is-blank {
@@ -1136,7 +1136,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
     right: 0;
     bottom: 0;
     width: 26px;
-    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
     background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--color-surface));
     pointer-events: none;
   }

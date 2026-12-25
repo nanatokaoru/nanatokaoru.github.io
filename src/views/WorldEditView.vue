@@ -1097,7 +1097,7 @@ h1 {
   min-height: 40px;
   padding: 8px 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-frame);
   color: var(--color-muted);
   font: inherit;
@@ -1150,7 +1150,7 @@ h1 {
   min-height: 36px;
   padding: 6px 8px;
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-paper);
   color: var(--color-text);
   font: inherit;
@@ -1191,7 +1191,7 @@ h1 {
   width: 100%;
   padding: 8px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -1246,7 +1246,7 @@ textarea {
   min-height: 40px;
   padding: 8px 10px;
   border: 1px solid var(--color-hairline);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -1284,7 +1284,7 @@ textarea {
   width: min(100%, 720px);
   height: auto;
   margin-bottom: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
@@ -1329,7 +1329,7 @@ textarea {
   aspect-ratio: 3 / 4;
   object-fit: cover;
   margin-bottom: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-frame);
 }
 
@@ -1353,7 +1353,7 @@ textarea {
   height: auto;
   margin-bottom: 8px;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }

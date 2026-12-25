@@ -272,7 +272,7 @@ const blocks = computed(() => parseProse(props.text))
   max-width: 100%;
   margin: 0 3px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-frame);
   color: var(--color-muted);
   font-size: 11.5px;
@@ -294,7 +294,7 @@ const blocks = computed(() => parseProse(props.text))
   margin: 18px 0 22px;
   padding: 18px 20px 16px;
   border: 1px solid #f0dfe6;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: 0 2px 10px rgba(59, 42, 51, 0.04);
 }
@@ -306,7 +306,7 @@ const blocks = computed(() => parseProse(props.text))
   place-items: center;
   margin: 12px auto;
   border: 1px solid #eddfe5;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   color: var(--color-muted);
   font-size: 12px;
   line-height: 1;
@@ -354,7 +354,7 @@ const blocks = computed(() => parseProse(props.text))
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   box-shadow: 0 4px 18px rgba(59, 42, 51, 0.1);
 }
 
@@ -370,7 +370,7 @@ const blocks = computed(() => parseProse(props.text))
   margin: 20px 0 24px;
   padding: 12px 14px 6px;
   border: 2px solid var(--color-accent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--color-surface);
 }
 
@@ -424,7 +424,7 @@ const blocks = computed(() => parseProse(props.text))
   flex: none;
   width: 120px;
   height: auto;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 2px 10px rgba(59, 42, 51, 0.08);
 }
 
@@ -471,7 +471,7 @@ const blocks = computed(() => parseProse(props.text))
   margin: 16px 0 22px;
   overflow-x: auto;
   background: var(--color-surface);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 

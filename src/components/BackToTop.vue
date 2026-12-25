@@ -68,7 +68,7 @@ onUnmounted(() => {
   height: 44px;
   padding: 0;
   border: 1px solid var(--color-hairline);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-card);

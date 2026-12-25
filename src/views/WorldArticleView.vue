@@ -309,7 +309,7 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
   min-height: 46vh;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
   --skeleton-highlight: rgba(255, 255, 255, 0.12);
 }
 

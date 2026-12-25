@@ -912,7 +912,7 @@ onUnmounted(() => {
   gap: 4px;
   padding: 1px 8px 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   cursor: pointer;
   flex: 0 0 auto;
@@ -982,7 +982,7 @@ onUnmounted(() => {
 .toolbar .doc-link,
 .toolbar .settings-toggle {
   height: 32px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: rgba(255, 250, 252, 0.88);
@@ -1012,7 +1012,7 @@ onUnmounted(() => {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -1029,7 +1029,7 @@ onUnmounted(() => {
   bottom: 2px;
   left: 2px;
   width: calc(50% - 3px);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.16);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   pointer-events: none;
@@ -1064,7 +1064,7 @@ onUnmounted(() => {
   background: transparent;
   color: rgba(247, 238, 242, 0.72);
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   font-size: 12px;
   line-height: 1;
@@ -1149,7 +1149,7 @@ onUnmounted(() => {
   height: 48px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: rgba(26, 21, 24, 0.72);
   color: #fff;
   cursor: pointer;
