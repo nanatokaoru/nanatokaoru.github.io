@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent } from 'vue'
 import PartCard from '@/components/PartCard.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useNovelProgress } from '@/composables/useNovelProgress'
+import { useReadMarks } from '@/composables/useReadMarks'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { getPartMeta, listParts } from '@/data/catalog'
 import { thumb, HERO_THUMB } from '@/data/thumb'
@@ -13,6 +14,7 @@ import type { PartId } from '@/types/comic'
 const parts = listParts()
 const { latest: mangaLatest } = useReadingProgress()
 const { latest: novelLatest } = useNovelProgress()
+const marks = useReadMarks()
 useDocumentTitle(null)
 const DevConfigLink = import.meta.env.DEV
   ? defineAsyncComponent(() => import('@/components/DevConfigLink.vue'))
@@ -138,6 +140,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
           :covers="part.counts.covers"
           :pictures="part.counts.pictures"
           :dual="part.counts.dual"
+          :read="marks.readCount(part.id)"
           :to="`/part/${part.id}`"
         />
       </div>

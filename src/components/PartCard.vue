@@ -9,6 +9,8 @@ const props = defineProps<{
   pictures: number
   dual: number
   to: string
+  /** 这个篇已经读过多少话；0 表示还没开始，不显示 */
+  read?: number
 }>()
 
 const { ready, settle } = useImagesReady(() => [props.coverUrl])
@@ -27,6 +29,10 @@ const { ready, settle } = useImagesReady(() => [props.coverUrl])
         <li><strong>{{ pictures }}</strong> 彩图</li>
         <li><strong>{{ dual }}</strong> 双页</li>
       </ul>
+      <p class="read-line" :class="{ 'is-empty': !read }">
+        <span>已读 <strong>{{ read || 0 }}</strong> / {{ chapters }} 话</span>
+        <span class="read-pct">{{ Math.round(((read || 0) / chapters) * 100) }}%</span>
+      </p>
     </div>
   </RouterLink>
 </template>
@@ -95,6 +101,31 @@ h2 {
   font-weight: 600;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+}
+
+/* 读没读过都占这一行：三张卡高度必须一致，只是没读过的把内容藏起来 */
+.read-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+.read-line.is-empty {
+  visibility: hidden;
+}
+
+.read-line strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.read-pct {
+  letter-spacing: 0.02em;
 }
 
 @media (prefers-reduced-motion: reduce) {

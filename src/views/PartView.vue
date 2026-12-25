@@ -76,6 +76,14 @@ const resumeEntries = computed(() => {
 const chapterGroups = computed(() =>
   isPartId(partParam.value) ? listChapterGroups(partParam.value) : [],
 )
+/** 整篇读了多少话，给标题下那条进度用；卷里的小计数在 volumeReadCount 里 */
+const readCount = computed(() => (meta.value ? marks.readCount(meta.value.id) : 0))
+const totalChapters = computed(() =>
+  chapterGroups.value.reduce((n, group) => n + group.chapters.length, 0),
+)
+const readPercent = computed(() =>
+  totalChapters.value ? Math.round((readCount.value / totalChapters.value) * 100) : 0,
+)
 const jumpInput = ref('')
 const jumpError = ref('')
 
@@ -277,6 +285,14 @@ const galleries = computed(() => {
           <span class="resume-arrow" aria-hidden="true">→</span>
         </RouterLink>
       </div>
+
+      <p v-if="readCount" class="part-progress">
+        <span class="part-progress-text">已读 {{ readCount }}/{{ totalChapters }} 话</span>
+        <span class="part-progress-track" aria-hidden="true">
+          <span class="part-progress-fill" :style="{ width: `${readPercent}%` }" />
+        </span>
+        <span class="part-progress-pct">{{ readPercent }}%</span>
+      </p>
     </nav>
 
     <section class="special">
@@ -512,6 +528,39 @@ h1 {
 .resume-arrow {
   flex: 0 0 auto;
   opacity: 0.72;
+}
+
+/* 整篇进度：只有读过才出现，别让没开始的人一进页面就看到 0% */
+.part-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+.part-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 220px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-hairline);
+  overflow: hidden;
+}
+
+.part-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--color-accent-ink);
+}
+
+.part-progress-pct {
+  flex: 0 0 auto;
+  letter-spacing: 0.02em;
 }
 
 .section-title {
