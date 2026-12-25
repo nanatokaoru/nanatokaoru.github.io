@@ -38,31 +38,95 @@ const stripHeight = ref(0)
 const missingPages = ref<string[]>([])
 // Pages whose image has finished loading; keyed by URL so re-appended pages stay loaded
 const loadedPages = shallowReactive(new Set<string>())
-/**
- * 只有当前页附近的格子才挂 `src`。
- *
- * 以前每一页的 `<img>` 都直接写死 `src`，翻开一话（四十多张、本地十三 MB）
- * 会把整话放大图一次性拉光，而屏幕上通常只看得到一两页。现在按「当前页 ±2」
- * 逐步放出，翻到哪加载到哪；已经放出的格子不再收回，回翻不会重下。
- * 每页的宽高比来自 `page-aspects.json`，所以没挂图的格子预留宽度也是准的。
- */
-const NEAR_RADIUS = 2
+// 只有当前页附近的格子才挂 `src`：前向窗口按视口可见页数折算，后向 1–2 页；
+// 已放出的格子不再收回，回翻不会重下。每页宽高比来自 page-aspects.json，
+// 没挂图的格子预留宽度也是准的。
+// 窄屏（手机一屏一页）的断点：窗口与预热都按视口收放
+const MOBILE_WIDTH = 600
+// 预热引用持有上限：超出后丢最旧的一张，避免缓存引用无限增长
+const WARM_CAP = 8
+const WARM_BACK = 2
+// 回翻方向的近窗页数（桌面）
+const NEAR_BACK = 2
+
 const nearSlots = shallowReactive(new Set<number>())
 /**
- * 垫底图（LQIP，单张一两 KB）铺得比 `nearSlots` 更远。
+ * 垫底图（LQIP，单张一两 KB）铺得比 `nearSlots` 更远一圈。
  *
- * 大屏上一屏能看到三页，翻页后新露出来的那张要下几十上百 KB，从按下翻页
+ * 大屏上一屏能看到两三页，翻页后新露出来的那张要下几十上百 KB，从按下翻页
  * 到解码完成这段时间里，格子背景是接近纯黑的 #120e10 —— 看上去就像"黑屏加载"。
- * 把模糊的小图提前铺到 ±4，滑进来时至少已经是这一页的轮廓。
+ * 把模糊的小图提前铺到近窗之外一两圈，滑进来时至少已经是这一页的轮廓。
  */
-const THUMB_RADIUS = 4
 const thumbSlots = shallowReactive(new Set<number>())
-/**
- * 再往外几页只预热字节、不建节点：翻到那儿时图已经在 HTTP 缓存里，
- * 插进 DOM 就能直接解码，用户感知不到等待。带流量保护的弱网/省流量模式跳过。
- */
-const WARM_AHEAD = 4
+
+/** 已预热过的地址（按 URL 去重，避免重复建 Image） */
 const warmedPages = new Set<string>()
+/** 持有的预热 Image 引用：不持有会被 GC 回收，字节可能白下；上限 WARM_CAP，按插入序丢最旧 */
+const warmRefs = new Map<string, HTMLImageElement>()
+/** 待预热队列：近窗图片 load 完之后再按空闲时段逐个放出，避免预热抢走马上要看的页的带宽 */
+const warmQueue: number[] = []
+let warmIdleHandle: number | null = null
+let warmFallbackTimer: ReturnType<typeof setTimeout> | null = null
+const viewportWidth = ref(0)
+
+function isNarrowViewport() {
+  return (scroller.value?.clientWidth ?? viewportWidth.value ?? 1280) < MOBILE_WIDTH
+}
+
+/** 实测当前视口能容纳几页：优先按已布局格子的真实宽度累计，量不到再按宽高比估算 */
+function measuredVisibleCount(): number {
+  const el = scroller.value
+  const width = el?.clientWidth ?? 0
+  if (!width) return 1
+  if (el && el.children.length > 0) {
+    let acc = 0
+    let count = 0
+    for (const child of Array.from(el.children) as HTMLElement[]) {
+      const w = child.getBoundingClientRect().width
+      if (w < 2) continue
+      acc += w
+      count += 1
+      if (acc >= width) break
+    }
+    if (count > 0) return count
+  }
+  const height = stripHeight.value
+  if (!height) return 1
+  const known = aspects.value.filter((a) => typeof a === 'number' && a > 0)
+  const avgAspect = known.length > 0 ? known.reduce((n, a) => n + a, 0) / known.length : DEFAULT_ASPECT
+  const slotW = height * avgAspect
+  return Math.max(1, Math.ceil(width / slotW))
+}
+
+/**
+ * 近窗（挂 `<img src>`）半径。
+ *
+ * 前向 ≥ 可见页数 +1：下一次翻页才露出的那条 sliver 在翻页前就已经挂上 src、
+ * 有一个阅读间隔去下载解码；对开模式一次翻两页，前向按两步折算。后向只留 1–2 页。
+ * 窄屏一页可见，前向收到 1、后向收到 1，避免打开一话就把整张图拉光。
+ */
+function windowRadii() {
+  const step = props.snapMode === 'spread' ? 2 : 1
+  const narrow = isNarrowViewport()
+  const visible = Math.max(1, measuredVisibleCount())
+  const forward = narrow ? 1 : step * (visible + 1)
+  const back = narrow ? 0 : NEAR_BACK
+  return { step, visible, forward, back, narrow }
+}
+
+/** 近窗里还没解码完成的页数：预热要等这批 load 完再放出 */
+function nearPending(): number {
+  const { forward, back } = windowRadii()
+  const c = index.value
+  let pending = 0
+  for (let i = Math.max(0, c - back); i <= Math.min(props.pages.length - 1, c + forward); i += 1) {
+    const page = props.pages[i]
+    if (page === undefined) continue
+    const src = shownSrc(page)
+    if (!loadedPages.has(src) && !missingPages.value.includes(src)) pending += 1
+  }
+  return pending
+}
 
 function canWarmAhead() {
   const conn = (navigator as Navigator & {
@@ -73,45 +137,165 @@ function canWarmAhead() {
   return conn.effectiveType !== 'slow-2g' && conn.effectiveType !== '2g'
 }
 
+function warmAheadCount() {
+  return isNarrowViewport() ? 1 : 4
+}
+
+function releaseWarmRef(src: string) {
+  const evicted = warmRefs.get(src)
+  warmRefs.delete(src)
+  if (evicted) evicted.src = ''
+}
+
+function attachWarmImage(src: string) {
+  if (warmedPages.has(src)) return
+  warmedPages.add(src)
+  const img = new Image()
+  img.decoding = 'async'
+  // 预热一律低优先级：马上要看的页先走高优先级
+  img.fetchPriority = 'low'
+  if (warmRefs.size >= WARM_CAP) {
+    const oldest = warmRefs.keys().next().value
+    if (oldest !== undefined) releaseWarmRef(oldest)
+  }
+  warmRefs.set(src, img)
+  img.addEventListener('load', () => {
+    // 真正解码进内存，插进 DOM 时不再等解码；失败静默
+    if (typeof img.decode === 'function') void img.decode().catch(() => {})
+  })
+  img.addEventListener('error', () => {
+    warmRefs.delete(src)
+  })
+  img.src = src
+}
+
 function warmPage(slot: number) {
   const page = props.pages[slot]
   if (page === undefined) return
   const src = renderSrc(page)
-  if (!src || warmedPages.has(src)) return
-  warmedPages.add(src)
-  const img = new Image()
-  img.decoding = 'async'
-  img.src = src
+  if (!src) return
+  attachWarmImage(src)
 }
 
-/** 沿翻页方向多预热几页，反方向只留两页（回翻很快，也基本都还在缓存里） */
+function drainWarmOne() {
+  warmIdleHandle = null
+  const slot = warmQueue.shift()
+  if (slot === undefined) return
+  warmPage(slot)
+  if (warmQueue.length > 0) drainWarmSoon()
+}
+
+function drainWarmSoon() {
+  if (warmIdleHandle !== null) return
+  const idle = (
+    window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+    }
+  ).requestIdleCallback
+  if (idle) {
+    warmIdleHandle = idle(() => drainWarmOne(), { timeout: 400 })
+  } else {
+    warmIdleHandle = window.setTimeout(drainWarmOne, 120)
+  }
+}
+
+/** 近窗图 load 完再预热；兜底定时器防止队列被弱网饿死 */
+function scheduleWarmDrain() {
+  if (warmQueue.length === 0) return
+  if (nearPending() === 0) {
+    drainWarmSoon()
+    return
+  }
+  if (warmFallbackTimer === null) {
+    warmFallbackTimer = setTimeout(() => {
+      warmFallbackTimer = null
+      drainWarmSoon()
+    }, 2500)
+  }
+}
+
+/** 沿翻页方向预热几页；桌面反方向留两页，窄屏不预热回翻页 */
 function warmAround(center: number, dir: 1 | -1) {
   if (!canWarmAhead()) return
   const last = props.pages.length - 1
-  for (let step = 1; step <= WARM_AHEAD; step += 1) {
-    const ahead = center + dir * step
-    if (ahead >= 0 && ahead <= last) warmPage(ahead)
+  const ahead = warmAheadCount()
+  const backSteps = isNarrowViewport() ? 0 : WARM_BACK
+  const slots: number[] = []
+  for (let step = 1; step <= ahead; step += 1) {
+    const aheadSlot = center + dir * step
+    if (aheadSlot >= 0 && aheadSlot <= last) slots.push(aheadSlot)
   }
-  for (let step = 1; step <= 2; step += 1) {
-    const back = center - dir * step
-    if (back >= 0 && back <= last) warmPage(back)
+  for (let step = 1; step <= backSteps; step += 1) {
+    const backSlot = center - dir * step
+    if (backSlot >= 0 && backSlot <= last) slots.push(backSlot)
   }
+  for (const slot of slots) {
+    if (!warmQueue.includes(slot)) warmQueue.push(slot)
+  }
+  scheduleWarmDrain()
+}
+
+/**
+ * 对外暴露的按 URL 预热：接缝预取等外部逻辑拿到地址后可直接调用。
+ * 同样走弱网/省流量跳过与引用上限，不建 DOM 节点。
+ */
+function prefetchUrls(urls: string[]) {
+  if (!canWarmAhead()) return
+  for (const url of urls) {
+    const src = imageUrl(url)
+    if (!src) continue
+    attachWarmImage(src)
+  }
+}
+
+/** 整话替换（换话/换对）时清掉上一条预热队列与持有引用 */
+function resetWarm() {
+  warmQueue.length = 0
+  if (warmFallbackTimer !== null) {
+    clearTimeout(warmFallbackTimer)
+    warmFallbackTimer = null
+  }
+  if (warmIdleHandle !== null) {
+    const cancel = (
+      window as unknown as { cancelIdleCallback?: (h: number) => void }
+    ).cancelIdleCallback
+    if (cancel) cancel(warmIdleHandle)
+    else clearTimeout(warmIdleHandle)
+    warmIdleHandle = null
+  }
+  warmRefs.forEach((img) => {
+    img.src = ''
+  })
+  warmRefs.clear()
+  warmedPages.clear()
 }
 
 function touchThumbWindow(center: number) {
   const last = props.pages.length - 1
   if (last < 0) return
-  const from = Math.max(0, center - THUMB_RADIUS)
-  const to = Math.min(last, center + THUMB_RADIUS)
-  for (let i = from; i <= to; i += 1) thumbSlots.add(i)
+  const { forward, back, step } = windowRadii()
+  const thumbForward = forward + 2 * step
+  const thumbBack = back + 2
+  for (let i = Math.max(0, center - thumbBack); i <= Math.min(last, center + thumbForward); i += 1) {
+    thumbSlots.add(i)
+  }
 }
 
 function touchWindow(center: number) {
   const last = props.pages.length - 1
   if (last < 0) return
-  const from = Math.max(0, center - NEAR_RADIUS)
-  const to = Math.min(last, center + NEAR_RADIUS)
-  for (let i = from; i <= to; i += 1) nearSlots.add(i)
+  const { forward, back } = windowRadii()
+  for (let i = Math.max(0, center - back); i <= Math.min(last, center + forward); i += 1) {
+    nearSlots.add(i)
+  }
+}
+
+/** 当前页到下一屏走高优先级；已回翻的历史页与更外层的格子低优先级 */
+function slotPriority(i: number): 'high' | 'low' {
+  const { step, visible } = windowRadii()
+  const d = i - index.value
+  if (d < 0) return 'low'
+  return d <= step * visible ? 'high' : 'low'
 }
 // 显示的图片地址整体切换（如中/日文）时加一，用来让整条阅读带做一次很短的淡入；
 // 只改透明度，不碰图片节点与布局。
@@ -146,6 +330,7 @@ function slotStyle(slot: number) {
 
 function syncStripHeight() {
   const next = scroller.value?.clientHeight ?? 0
+  viewportWidth.value = scroller.value?.clientWidth ?? 0
   if (!next || next === stripHeight.value) return
   const hadHeight = stripHeight.value > 0
   stripHeight.value = next
@@ -252,6 +437,7 @@ function onShownLoad(slot: number, event: Event) {
   // 注意比的是真正写进属性里的地址（带图片基址），不是目录里的 /image 路径。
   if (img.getAttribute('src') !== imageUrl(src)) return
   loadedPages.add(src)
+  scheduleWarmDrain()
   const anchor = switchAnchor
   const gen = switchGen
   if (!img.naturalHeight) return
@@ -621,6 +807,7 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
     const mine = ++replaceToken
     userMoved = false
     ready.value = false
+    resetWarm()
     // Slot widths are reserved via frozen aspect ratios, so we can place
     // immediately without waiting for image decode (that was the visible load flash).
     aspects.value = freezeAspects(props.pages)
@@ -744,9 +931,10 @@ onUnmounted(() => {
   if (wheelTimer) clearTimeout(wheelTimer)
   if (switchTimer) clearTimeout(switchTimer)
   clearTapTimer()
+  resetWarm()
 })
 
-defineExpose({ nudge, slide, place, index, isScrolling })
+defineExpose({ nudge, slide, place, index, isScrolling, prefetch: prefetchUrls })
 </script>
 
 <template>
@@ -787,6 +975,7 @@ defineExpose({ nudge, slide, place, index, isScrolling })
             v-if="nearSlots.has(i)"
             :src="renderSrc(page)"
             :alt="`page-${i + 1}`"
+            :fetchpriority="slotPriority(i)"
             draggable="false"
             decoding="async"
             @load="onShownLoad(i, $event)"
