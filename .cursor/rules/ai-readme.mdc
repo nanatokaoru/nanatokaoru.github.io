@@ -1,0 +1,11 @@
+---
+description: 'AI README 项目简介入口 - 指向 .ai-readme/repo-wiki/ 的完整项目文档；开始任何任务前先读'
+alwaysApply: true
+---
+
+# 项目 AI 文档入口
+
+本项目面向 AI 的项目简介（技术 + 业务）位于 `.ai-readme/repo-wiki/`，从 [INDEX.md](../../.ai-readme/repo-wiki/INDEX.md) 开始阅读。
+
+- 通用入口同时见根目录 `AGENTS.md`
+- 详细文档清单见 `.ai-readme/repo-wiki/INDEX.md` 的快速导航

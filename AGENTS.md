@@ -57,3 +57,76 @@ node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPo
 ## 6. 交付自检
 
 1. `vitest run` 全绿；2. `vite build` 成功；3. 1440 与 390 两个宽度各看一遍改动页（`/world`、`/world/article/<slug>`）；4. 只 `git add` 本次真正改动的文件（工作区常有无关脏文件，禁止 `git add -A`）。
+<!-- AI-README:BEGIN —— 本区块由 ai-readme 自动生成与维护，请勿手改 -->
+
+## 项目概述
+
+《奈奈与薰的SM日记》中文在线阅读站：纯静态站点（Vue 3 + Vite），把漫画阅读、逐话小说文稿、世界观资料三块内容装进一个前端应用，由 GitHub Actions 构建后发布到 GitHub Pages。
+
+- 三条阅读主线共用一套设计 token 与数据层：漫画阅读器、文稿阅读、世界观资料
+- 无后端、无数据库、无登录，内容全部在构建期确定，数据为 JSON 与 Markdown
+- 内容量级：本篇、夏日篇、高校篇三部，文稿 236 话；`public/` 图片本机约 4 GB，部署前由 CI 压成 WebP
+
+## 开发命令
+
+- 安装依赖：`npm ci`
+- 启动开发服务器：`npm run dev`
+- 运行单测：`npx vitest run`（watch 用 `npm run test:unit`）
+- 构建（含类型检查，发布前唯一正确构建）：`npm run build`
+- 本地预览产物：`npm run preview`
+- 代码规范：`npm run lint` / `npm run format`
+
+## 测试说明
+
+- 测试框架：Vitest（jsdom）+ Playwright（chromium / firefox / webkit）
+- 运行全量单测：`npx vitest run`；单个文件：`npx vitest run src/data/__tests__/catalog.spec.ts`
+- 运行 e2e：`npm run test:e2e`（会自动起 dev 服务）
+- 测试文件位置：与被测文件同级 `__tests__/`（`src/data`、`src/composables`、`src/components/reader`），e2e 在 `e2e/`
+- 当前基线：18 个 spec / 93 个用例全绿
+
+## 技术栈简介
+
+- 语言：TypeScript ~5.8 + Vue 3.5 `<script setup>`，Node 22
+- 框架：Vue 3 + vue-router 4（全部懒加载）；Pinia 仅安装未使用，状态放在 composable + localStorage
+- 构建：Vite 6，两个构建期插件注入虚拟模块（章节配置、文稿清单）
+- 其他：pixi 6 + pixi-live2d-display（看板娘）、v-viewer（图册放大）
+- 包管理：npm，`package-lock.json` 已入库
+
+## 关键目录
+
+- `src/views/` - 10 个页面组件，与路由一一对应，也是唯一允许读 URL 参数的层
+- `src/components/` - 可复用组件，`reader/StripReader.vue` 是横向翻页核心
+- `src/data/` - 数据层：清单 JSON + 纯函数查询 + 构建期插件，可整层单测
+- `src/composables/` - 主题、标题、阅读偏好、续读进度
+- `src/assets/` - 设计 token（`base.css`）与全局类（`main.css`），改样式先看这里
+- `public/image/` - 漫画原图；`scripts/` - 压图与清单生成脚本
+- `docs/agent/` - 正文语法、UI 规范、部署流程等操作细则
+- `.ai-readme/repo-wiki/` - 本知识库，索引见其 `INDEX.md`
+
+## 边界约束
+
+- 推送 GitHub 必须先经用户明确同意（用户说「推送」才推）；直连 443 不通，走 Git Data API
+- 禁止 `git add -A` 或整目录添加：工作区常有未跟踪的 `azur_wallpaper_maker/`、`docs/superpowers/`
+- 不得用 `git checkout` 覆盖尚未入库、正在编辑的文件
+- 列表缩略图必须走 `thumb()` / `galleryThumb()`，并用 IntersectionObserver 自己卡懒加载（`loading="lazy"` 在 WebKit 不可靠）
+- 颜色/圆角/阴影只用 `base.css` 的 token，断点只有 800px 与 720px
+- 正文语法只改 `prose.ts` 与 `ProseContent.vue` 两处，改后跑 `worldAnalysis.spec.ts`
+- 改主题键名要同步 `index.html` 内联脚本与 `useTheme.ts`
+
+## 文档地图
+
+完整项目简介在 `.ai-readme/repo-wiki/`，从 [.ai-readme/repo-wiki/INDEX.md](.ai-readme/repo-wiki/INDEX.md) 开始；按需深入：
+
+- 代码组织/依赖 → `.ai-readme/repo-wiki/generated/项目结构.md`
+- 技术选型/分层 → `.ai-readme/repo-wiki/generated/技术架构.md`
+- 环境/启动/配置 → `.ai-readme/repo-wiki/generated/开发指南.md`
+- 本仓怎么写 / 有什么可复用 → `.ai-readme/repo-wiki/generated/代码惯例.md`
+- 系统如何运作（调用链/状态流转）→ `.ai-readme/repo-wiki/generated/核心流程.md`
+- 状态与偏好存储 → `.ai-readme/repo-wiki/generated/状态管理.md`
+- 组件 Props/Events → `.ai-readme/repo-wiki/generated/组件接口.md`
+- 写测试 → `.ai-readme/repo-wiki/generated/测试框架.md`
+- 业务背景/术语/规则 → `.ai-readme/repo-wiki/manual/业务知识.md`
+- 模块职责/协作边界 → `.ai-readme/repo-wiki/manual/边界定义.md`
+- 踩坑记录（改代码前必读）→ `.ai-readme/repo-wiki/manual/历史经验.md`
+
+<!-- AI-README:END -->
