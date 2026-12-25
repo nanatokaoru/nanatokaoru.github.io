@@ -29,6 +29,41 @@ const resumeNum = computed(() => {
   const n = Number(resume.value?.id)
   return Number.isInteger(n) ? n : null
 })
+
+/**
+ * 本篇章的续读条：漫画和文稿各存各的进度，谁更近谁排前面当主按钮，
+ * 另一条降级成描边按钮。都没有就整条不出现。
+ */
+const resumeEntries = computed(() => {
+  const list: {
+    kind: 'manga' | 'novel'
+    at: number
+    to: Record<string, unknown>
+    text: string
+  }[] = []
+  const manga = resume.value
+  if (manga && meta.value) {
+    list.push({
+      kind: 'manga',
+      at: manga.at,
+      to: {
+        name: 'read',
+        query: { part: meta.value.id, source: 'chapter', id: manga.id, page: String(manga.page) },
+      },
+      text: `${spacedNum(manga.title)} · 第 ${manga.page} 页`,
+    })
+  }
+  const novel = novelResume.value
+  if (novel && meta.value) {
+    list.push({
+      kind: 'novel',
+      at: novel.at,
+      to: { name: 'novel', params: { part: meta.value.id, id: String(novel.num) } },
+      text: `第 ${novel.num} 话 ${novel.title}`,
+    })
+  }
+  return list.sort((a, b) => b.at - a.at)
+})
 const chapterGroups = computed(() =>
   isPartId(partParam.value) ? listChapterGroups(partParam.value) : [],
 )
@@ -94,6 +129,11 @@ function volumeBiblioLine(label: string) {
 
 function chapterExists(num: number) {
   return chapterGroups.value.some((group) => group.chapters.some((chapter) => chapter.num === num))
+}
+
+/** 漫画清单里的标题写作「第12话」，文稿那边是「第 9 话」，续读条上统一成一种排法 */
+function spacedNum(title: string) {
+  return title.replace(/第(\d+)话/g, '第 $1 话')
 }
 
 function jumpToChapter() {
@@ -216,29 +256,19 @@ const galleries = computed(() => {
     <nav class="top">
       <BackLink :to="{ name: 'home' }" label="返回专题" />
       <h1 class="display-title">{{ meta.label }}</h1>
-      <RouterLink
-        v-if="resume"
-        class="resume"
-        :to="{
-          name: 'read',
-          query: {
-            part: meta.id,
-            source: 'chapter',
-            id: resume.id,
-            page: String(resume.page),
-          },
-        }"
-      >
-        继续 {{ resume.title }} · 第{{ resume.page }}页
-      </RouterLink>
-
-      <RouterLink
-        v-if="novelResume"
-        class="resume"
-        :to="{ name: 'novel', params: { part: meta.id, id: String(novelResume.num) } }"
-      >
-        继续读文稿 第{{ novelResume.num }}话 {{ novelResume.title }}
-      </RouterLink>
+      <div v-if="resumeEntries.length" class="resume-row">
+        <RouterLink
+          v-for="(entry, i) in resumeEntries"
+          :key="entry.kind"
+          class="resume-btn"
+          :class="{ primary: i === 0 }"
+          :to="entry.to"
+        >
+          <span class="resume-kind">{{ entry.kind === 'manga' ? '漫画' : '文稿' }}</span>
+          <span class="resume-text">{{ entry.text }}</span>
+          <span class="resume-arrow" aria-hidden="true">→</span>
+        </RouterLink>
+      </div>
     </nav>
 
     <section class="special">
@@ -403,11 +433,73 @@ h1 {
   text-wrap: balance;
 }
 
-.resume {
-  display: inline-block;
-  margin-top: 8px;
+/* 续读条：主按钮实心 accent，次按钮描边，和首页同一套按钮语言 */
+.resume-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.resume-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  color: var(--color-text);
+  font-size: 13.5px;
+  line-height: 1.4;
+  transition:
+    background var(--motion-duration) ease,
+    box-shadow var(--motion-duration) ease,
+    color var(--motion-duration) ease,
+    transform var(--motion-duration) var(--motion-ease);
+}
+
+.resume-btn:hover {
+  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.35);
   color: var(--color-accent-ink);
-  font-size: 14px;
+  transform: translateY(-1px);
+}
+
+.resume-btn:active {
+  transform: translateY(1px);
+}
+
+.resume-btn.primary {
+  background: var(--color-accent);
+  box-shadow: var(--shadow-btn);
+  color: #fff;
+}
+
+.resume-btn.primary:hover {
+  background: #9c2f5c;
+  box-shadow: var(--shadow-btn-hover);
+  color: #fff;
+}
+
+.resume-kind {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  opacity: 0.72;
+}
+
+.resume-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resume-arrow {
+  flex: 0 0 auto;
+  opacity: 0.72;
 }
 
 .section-title {

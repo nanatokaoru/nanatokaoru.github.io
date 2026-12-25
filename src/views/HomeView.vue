@@ -36,6 +36,11 @@ function partTag(part: PartId): string {
   return part === 'main' ? '' : getPartMeta(part).label
 }
 
+/** 漫画清单写「第12话」，文稿写「第 9 话」，续读行里统一成带空格的排法 */
+function spacedNum(title: string) {
+  return title.replace(/第(\d+)话/g, '第 $1 话')
+}
+
 /**
  * 首页给一个「接着上次读」的主入口：漫画和文稿分开存进度，
  * 谁更近就以谁为主按钮，另一个降级成一个次要按钮，不丢进度。
@@ -48,7 +53,7 @@ const resumeEntries = computed<ResumeEntry[]>(() => {
       kind: 'manga',
       at: manga.at,
       to: resumeTo(manga.part, manga.id, manga.page),
-      meta: ['漫画', partTag(manga.part), manga.title, `第 ${manga.page} 页`]
+      meta: ['漫画', partTag(manga.part), spacedNum(manga.title), `第 ${manga.page} 页`]
         .filter(Boolean)
         .join(' · '),
     })
