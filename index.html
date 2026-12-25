@@ -38,6 +38,22 @@
       })()
     </script>
     <title>奈奈与薰的SM日记</title>
+    <!--
+      首页主图（第 1 卷封面，73KB）提前发起下载：只有路径是首页时才插 preload，
+      其余路由（阅读页、世界观）不该为这张图付带宽。src 与 HERO_THUMB 保持一致。
+    -->
+    <script>
+      (function () {
+        var path = location.pathname.replace(/\/index\.html$/, '/')
+        if (path !== '/') return
+        var link = document.createElement('link')
+        link.rel = 'preload'
+        link.as = 'image'
+        link.href = '/thumbs/hero.webp'
+        link.setAttribute('fetchpriority', 'high')
+        document.head.appendChild(link)
+      })()
+    </script>
     <meta name="description" content="《奈奈与薰的SM日记》（甘詰留太）在线阅读：本篇、夏日篇、高校篇全部章节，按话、按卷浏览，支持日文版与中文版切换。">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="奈奈与薰的SM日记">
