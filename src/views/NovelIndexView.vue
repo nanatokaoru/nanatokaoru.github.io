@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BackLink from '@/components/BackLink.vue'
-import { listParts } from '@/data/catalog'
+import { listGallery, listParts } from '@/data/catalog'
 import { novelCatalog, novelTotalChars, type NovelChapterInfo } from '@/data/novel'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
 import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
@@ -24,6 +24,26 @@ function volumeNote(part: PartId, volume: number): string {
   if (summary?.paragraphs.length) return summary.paragraphs[0]
   const blurb = mainVolumeBlurb(volume)
   return blurb?.[0] ?? ''
+}
+
+/**
+ * 卷封面：直接复用漫画那边的「封面图」清单（每卷一张），只取左图。
+ * 只读清单里的 URL，不加载正文，也不额外发请求。
+ */
+const coverMaps = computed(() => {
+  const maps = new Map<PartId, Map<number, string>>()
+  for (const meta of listParts()) {
+    const map = new Map<number, string>()
+    for (const item of listGallery(meta.id, 'covers')) {
+      if (item.num != null && item.leftImageUrl) map.set(item.num, item.leftImageUrl)
+    }
+    maps.set(meta.id, map)
+  }
+  return maps
+})
+
+function coverFor(part: PartId, volume: number): string {
+  return coverMaps.value.get(part)?.get(volume) ?? ''
 }
 
 function buildVolumes(part: PartId, chapters: readonly NovelChapterInfo[]): VolumeEntry[] {
@@ -128,13 +148,25 @@ function wan(chars: number): string {
             class="vol-card"
             :to="volumeLink(item.id, entry)"
           >
-            <span class="vol-head">
-              <span class="vol-no">第 {{ entry.volume }} 卷</span>
-              <span class="vol-range">{{ volumeRangeShort(entry) }}</span>
+            <img
+              v-if="coverFor(item.id, entry.volume)"
+              class="vol-cover"
+              :src="coverFor(item.id, entry.volume)"
+              :alt="`第 ${entry.volume} 卷封面`"
+              loading="lazy"
+              decoding="async"
+              width="56"
+              height="80"
+            />
+            <span class="vol-body">
+              <span class="vol-head">
+                <span class="vol-no">第 {{ entry.volume }} 卷</span>
+                <span class="vol-range">{{ volumeRangeShort(entry) }}</span>
+              </span>
+              <span v-if="entry.title" class="vol-title">{{ entry.title }}</span>
+              <span v-if="entry.note" class="vol-note">{{ entry.note }}</span>
+              <span v-if="entry.release" class="vol-release">{{ releaseLabel(entry.release) }} 发行</span>
             </span>
-            <span v-if="entry.title" class="vol-title">{{ entry.title }}</span>
-            <span v-if="entry.note" class="vol-note">{{ entry.note }}</span>
-            <span v-if="entry.release" class="vol-release">{{ releaseLabel(entry.release) }} 发行</span>
           </RouterLink>
         </div>
       </section>
@@ -261,21 +293,40 @@ function wan(chars: number): string {
 
 .vol-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(276px, 1fr));
   gap: 10px;
   margin-top: 16px;
 }
 
 .vol-card {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: stretch;
+  gap: 12px;
   min-height: 132px;
   padding: 14px 16px;
   border-radius: var(--radius-card);
   background: var(--color-surface);
   box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-hairline);
   transition: transform 160ms var(--motion-ease), color 160ms ease;
+}
+
+/* 卷封：固定 56×80，卡内留白里，不贴边 */
+.vol-cover {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--color-frame);
+  box-shadow: 0 1px 4px rgba(59, 42, 51, 0.16);
+}
+
+.vol-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .vol-card:hover {
@@ -359,6 +410,12 @@ function wan(chars: number): string {
 @media (max-width: 720px) {
   .vol-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* 单列时卡片很宽，封面跟着放大一点，否则左边空出一大块 */
+  .vol-cover {
+    width: 64px;
+    height: 92px;
   }
 
   .start-link {
