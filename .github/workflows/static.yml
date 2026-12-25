@@ -37,6 +37,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # 全仓 lint 已经清零才敢当关卡：public/ 与 azur_wallpaper_maker/ 是第三方/无关工程，
+      # 已在 eslint.config.ts 里排除。几秒钟，排在单测前面，先挑语法与未使用变量。
+      - name: Lint
+        run: npx eslint .
       # 单测是唯一能拦住内容错漏的自动关卡：catalog.spec 校验话号连续、分卷一致、
       # 图册张数，这正是「加一卷」最容易漏的地方。8 秒，跑在压图之前，失败即停。
       - name: Unit tests

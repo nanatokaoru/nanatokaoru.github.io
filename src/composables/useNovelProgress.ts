@@ -14,6 +14,8 @@ const KEY = 'nanatokaoru.novel-progress'
 const READ_KEY = 'nanatokaoru.novel-read'
 const READ_LIMIT = 600
 const PARTS = new Set<PartId>(['main', 'summer', 'school'])
+// 进度存在 localStorage，本身不是响应式的；写入后自增这个计数，让依赖它的 computed 重算。
+// 下面几处 `void revision.value` 就是为了建立这条依赖，不是多余语句。
 const revision = ref(0)
 
 function isSpot(value: unknown): value is NovelSpot {
@@ -64,20 +66,20 @@ function readReadMap(): Partial<Record<PartId, number[]>> {
 
 export function useNovelProgress() {
   const latest = computed(() => {
-    revision.value
+    void revision.value
     const spots = Object.values(readSpots())
     if (!spots.length) return null
     return spots.reduce((best, spot) => (spot.at > best.at ? spot : best))
   })
 
   function forPart(part: PartId): NovelSpot | null {
-    revision.value
+    void revision.value
     return readSpots()[part] ?? null
   }
 
   /** 这一篇读到过的话号，升序；没记录返回空数组 */
   function readNumbers(part: PartId): readonly number[] {
-    revision.value
+    void revision.value
     return readReadMap()[part] ?? []
   }
 

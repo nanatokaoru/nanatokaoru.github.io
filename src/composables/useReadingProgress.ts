@@ -44,14 +44,14 @@ function readSpots(): Partial<Record<PartId, ReadingSpot>> {
 
 export function useReadingProgress() {
   const latest = computed(() => {
-    revision.value
+    void revision.value
     const spots = Object.values(readSpots())
     if (!spots.length) return null
     return spots.reduce((best, spot) => (spot.at > best.at ? spot : best))
   })
 
   function forPart(part: PartId): ReadingSpot | null {
-    revision.value
+    void revision.value
     return readSpots()[part] ?? null
   }
 
