@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { isPartId } from '@/data/catalog'
 import {
   PARTS,
-  loadNovelPart,
-  novelChapterNums,
+  loadNovelParagraphs,
+  novelCatalog,
   novelNeighbors,
   novelTotalChars,
-  type NovelChapter,
+  prefetchNovelPart,
+  type NovelChapterInfo,
 } from '@/data/novel'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
+import { useNovelProgress } from '@/composables/useNovelProgress'
 
 const route = useRoute()
+const router = useRouter()
 
 const part = computed(() => {
   const value = String(route.params.part ?? '')
@@ -24,8 +27,17 @@ const num = computed(() => {
   return Number.isInteger(n) ? n : -1
 })
 
-/** 正文按篇章懒加载：进入本篇才拉本篇，切篇时作废旧请求 */
-const chapters = ref<readonly NovelChapter[]>([])
+/** 目录、翻页、字数全部走清单，同步可用；只有正文需要下载 */
+const catalog = computed<readonly NovelChapterInfo[]>(() =>
+  part.value ? novelCatalog(part.value) : [],
+)
+const neighbors = computed(() => novelNeighbors(catalog.value, num.value))
+const totalChars = computed(() => (part.value ? novelTotalChars(part.value) : 0))
+const chapter = computed(() => catalog.value.find((item) => item.num === num.value) ?? null)
+const tocCount = computed(() => catalog.value.length)
+
+/** 正文按篇章懒加载：进入本篇才拉本篇，换话时作废旧请求 */
+const paragraphs = ref<readonly string[]>([])
 const loading = ref(true)
 const tocOpen = ref(false)
 const tocPanel = ref<HTMLElement | null>(null)
@@ -33,37 +45,44 @@ const tocQuery = ref('')
 let loadToken = 0
 
 watch(
-  part,
-  async (value) => {
+  [part, num],
+  async ([currentPart, currentNum]) => {
     tocOpen.value = false
     const token = (loadToken += 1)
-    if (!value) {
-      chapters.value = []
+    if (!currentPart || currentNum < 0) {
+      paragraphs.value = []
       loading.value = false
       return
     }
     loading.value = true
-    const list = await loadNovelPart(value)
+    const text = await loadNovelParagraphs(currentPart, currentNum)
     if (token !== loadToken) return
-    chapters.value = list
+    paragraphs.value = text
     loading.value = false
     prefetchSiblings()
   },
   { immediate: true },
 )
 
-/** 清单里的话号：正文还在下载时，目录也能先出话号，不至于连按钮都没有 */
-const allNums = computed(() => (part.value ? novelChapterNums(part.value) : []))
-const tocCount = computed(() => catalog.value.length || allNums.value.length)
+/** 记下阅读进度，篇章页可以「继续读」 */
+const { save: saveProgress } = useNovelProgress()
+watch(
+  chapter,
+  (value) => {
+    if (!value?.part) return
+    saveProgress({ part: value.part, num: value.num, title: value.title, at: Date.now() })
+  },
+  { immediate: true },
+)
 
-/** 章节加载完成后空闲时预取另外两篇，跨篇换章不用再等整块下载 */
+/** 正文到位后空闲时预取另外两篇，跨篇换章不用再等整块下载 */
 let siblingPrefetched = false
 function prefetchSiblings() {
   if (siblingPrefetched) return
   siblingPrefetched = true
   const run = () => {
     for (const id of PARTS) {
-      if (id !== part.value) void loadNovelPart(id).catch(() => undefined)
+      if (id !== part.value) void prefetchNovelPart(id)
     }
   }
   if (typeof window.requestIdleCallback === 'function') {
@@ -78,13 +97,8 @@ let allPrefetched = false
 function prefetchAll() {
   if (allPrefetched) return
   allPrefetched = true
-  for (const id of PARTS) void loadNovelPart(id).catch(() => undefined)
+  for (const id of PARTS) void prefetchNovelPart(id)
 }
-
-const chapter = computed(() => chapters.value.find((item) => item.num === num.value) ?? null)
-const neighbors = computed(() => novelNeighbors(chapters.value, num.value))
-const catalog = computed(() => chapters.value)
-const totalChars = computed(() => novelTotalChars(chapters.value))
 
 /** 搜索：话号包含或标题包含，均忽略大小写 */
 const filteredCatalog = computed(() => {
@@ -95,17 +109,9 @@ const filteredCatalog = computed(() => {
   )
 })
 
-/** 正文未到位时的搜索：只按话号过滤清单 */
-const filteredNums = computed(() => {
-  if (catalog.value.length) return []
-  const q = tocQuery.value.trim()
-  if (!q) return allNums.value
-  return allNums.value.filter((n) => String(n).includes(q))
-})
-
 /** 目录按卷分组，顺序与话号一致 */
 const volumes = computed(() => {
-  const groups: { volume: number; items: NovelChapter[] }[] = []
+  const groups: { volume: number; items: NovelChapterInfo[] }[] = []
   for (const item of filteredCatalog.value) {
     const last = groups[groups.length - 1]
     if (last && last.volume === item.volume) last.items.push(item)
@@ -129,25 +135,36 @@ function toggleToc() {
   }
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') tocOpen.value = false
+function goNeighbor(direction: 'prev' | 'next') {
+  const target = direction === 'prev' ? neighbors.value.prev : neighbors.value.next
+  if (!target) return
+  tocOpen.value = false
+  void router.push(novelLink(target.num))
 }
 
-watch(tocOpen, (open) => {
-  if (open) window.addEventListener('keydown', onKeydown)
-  else window.removeEventListener('keydown', onKeydown)
-})
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    tocOpen.value = false
+    return
+  }
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (tocOpen.value) return
 
-// 换话后收起目录，避免滚动位置停在上一篇
-watch(num, () => {
-  tocOpen.value = false
-})
+  const target = event.target as HTMLElement | null
+  const tag = target?.tagName?.toLowerCase()
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return
 
-// 搜索时把面板拉回顶部，避免停在旧位置
-watch(tocQuery, () => {
-  if (tocPanel.value) tocPanel.value.scrollTop = 0
-})
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    goNeighbor('prev')
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    goNeighbor('next')
+  }
+}
 
+// 键盘翻页常驻；目录的 Esc 也走这里
+onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 const readMinutes = computed(() => {
@@ -210,57 +227,34 @@ function novelLink(n: number) {
           placeholder="搜索话号或标题，如 151 / 纾压"
           aria-label="在目录中搜索话号或标题"
         />
-        <span v-if="catalog.length" class="toc-hit">
-          {{ filteredCatalog.length }} / {{ catalog.length }}
-        </span>
-        <span v-else class="toc-hit">载入中 · {{ filteredNums.length }} 话</span>
+        <span class="toc-hit">{{ filteredCatalog.length }} / {{ catalog.length }}</span>
       </div>
 
       <nav class="toc" aria-label="文稿目录">
-        <template v-if="catalog.length">
-          <section v-for="group in volumes" :key="group.volume" class="toc-group">
-            <h2 class="toc-vol">
-              第 {{ group.volume }} 卷
-              <span class="toc-vol-meta">{{ group.items.length }} 话</span>
-            </h2>
-            <div class="toc-grid">
-              <RouterLink
-                v-for="item in group.items"
-                :key="item.num"
-                class="toc-item"
-                :class="{ current: item.num === num }"
-                :aria-current="item.num === num ? 'page' : undefined"
-                :to="novelLink(item.num)"
-                @click="tocOpen = false"
-              >
-                <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
-                <span class="toc-name">{{ item.title }}</span>
-              </RouterLink>
-            </div>
-          </section>
-          <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
-        </template>
-
-        <template v-else>
-          <div class="toc-grid toc-nums">
+        <section v-for="group in volumes" :key="group.volume" class="toc-group">
+          <h2 class="toc-vol">
+            第 {{ group.volume }} 卷
+            <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+          </h2>
+          <div class="toc-grid">
             <RouterLink
-              v-for="n in filteredNums"
-              :key="n"
+              v-for="item in group.items"
+              :key="item.num"
               class="toc-item"
-              :class="{ current: n === num }"
-              :aria-current="n === num ? 'page' : undefined"
-              :to="novelLink(n)"
+              :class="{ current: item.num === num }"
+              :aria-current="item.num === num ? 'page' : undefined"
+              :to="novelLink(item.num)"
               @click="tocOpen = false"
             >
-              {{ String(n).padStart(2, '0') }}
+              <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
+              <span class="toc-name">{{ item.title }}</span>
             </RouterLink>
           </div>
-          <p v-if="!filteredNums.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
-          <p v-else class="toc-loading">正文载入中，标题稍后补齐。</p>
-        </template>
+        </section>
+        <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
       </nav>
 
-      <div v-if="catalog.length" class="toc-jump">
+      <div class="toc-jump">
         <RouterLink
           v-if="neighbors.prev"
           class="toc-jump-link"
@@ -311,7 +305,7 @@ function novelLink(n: number) {
         <h1 class="title">{{ chapter.title }}</h1>
 
         <div class="prose">
-          <p v-for="(text, i) in chapter.paragraphs" :key="i">{{ text }}</p>
+          <p v-for="(text, i) in paragraphs" :key="i">{{ text }}</p>
         </div>
       </article>
 
@@ -636,34 +630,6 @@ function novelLink(n: number) {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   word-break: auto-phrase;
-}
-
-/* 正文未到位时的纯话号占位网格（选择器带 .toc-grid 提高权重，压过窄屏单列规则） */
-.toc-grid.toc-nums {
-  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-  gap: 2px;
-}
-
-.toc-nums .toc-item {
-  justify-content: center;
-  padding: 6px 4px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-muted);
-}
-
-/* 纯话号格子里的当前话：用色块高亮，避免左侧竖条在居中内容上像括号 */
-.toc-nums .toc-item.current {
-  box-shadow: none;
-  background: rgba(176, 61, 110, 0.14);
-  color: var(--color-accent-ink);
-  font-weight: 600;
-}
-
-.toc-loading {
-  padding: 14px 2px 4px;
-  font-size: 12px;
-  color: var(--color-muted);
 }
 
 

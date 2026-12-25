@@ -7,6 +7,7 @@ import MissingNotice from '@/components/MissingNotice.vue'
 import VolumeIntro from '@/components/VolumeIntro.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReadingProgress } from '@/composables/useReadingProgress'
+import { useNovelProgress } from '@/composables/useNovelProgress'
 import { getPartMeta, isPartId, listChapterGroups, listGallery } from '@/data/catalog'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
 import { hasNovel } from '@/data/novel'
@@ -21,6 +22,8 @@ const meta = computed(() => (isPartId(partParam.value) ? getPartMeta(partParam.v
 useDocumentTitle(computed(() => meta.value?.label ?? null))
 const { forPart } = useReadingProgress()
 const resume = computed(() => (meta.value ? forPart(meta.value.id) : null))
+const novelSpots = useNovelProgress()
+const novelResume = computed(() => (meta.value ? novelSpots.forPart(meta.value.id) : null))
 const resumeNum = computed(() => {
   const n = Number(resume.value?.id)
   return Number.isInteger(n) ? n : null
@@ -226,6 +229,14 @@ const galleries = computed(() => {
         }"
       >
         继续 {{ resume.title }} · 第{{ resume.page }}页
+      </RouterLink>
+
+      <RouterLink
+        v-if="novelResume"
+        class="resume"
+        :to="{ name: 'novel', params: { part: meta.id, id: String(novelResume.num) } }"
+      >
+        继续读文稿 第{{ novelResume.num }}话 {{ novelResume.title }}
       </RouterLink>
     </nav>
 

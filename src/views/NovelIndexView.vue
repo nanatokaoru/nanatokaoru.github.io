@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { listParts } from '@/data/catalog'
-import { loadNovelPart, novelTotalChars, partHasNovel, type NovelChapter } from '@/data/novel'
+import { novelCatalog, novelTotalChars, type NovelChapterInfo } from '@/data/novel'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
 import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
@@ -14,7 +14,7 @@ interface VolumeEntry {
   title: string
   note: string
   release: string
-  items: NovelChapter[]
+  items: NovelChapterInfo[]
 }
 
 /** 卷内简介：夏日篇／高校篇取作品资料里的整段，本篇取站内单行本简介 */
@@ -25,7 +25,7 @@ function volumeNote(part: PartId, volume: number): string {
   return blurb?.[0] ?? ''
 }
 
-function buildVolumes(part: PartId, chapters: readonly NovelChapter[]): VolumeEntry[] {
+function buildVolumes(part: PartId, chapters: readonly NovelChapterInfo[]): VolumeEntry[] {
   const groups: VolumeEntry[] = []
   for (const chapter of chapters) {
     const last = groups[groups.length - 1]
@@ -44,35 +44,18 @@ function buildVolumes(part: PartId, chapters: readonly NovelChapter[]): VolumeEn
   return groups
 }
 
-/** 索引页要看全部卷，所以三篇一起拉；拉到一篇就先渲染一篇 */
-const loaded = ref<Partial<Record<PartId, readonly NovelChapter[]>>>({})
-const loading = ref(true)
-
-const wanted = listParts()
-  .filter((meta) => partHasNovel(meta.id))
-  .map((meta) => meta.id)
-
-Promise.all(
-  wanted.map(async (id) => {
-    const chapters = await loadNovelPart(id)
-    loaded.value = { ...loaded.value, [id]: chapters }
-  }),
-).finally(() => {
-  loading.value = false
-})
-
+/** 卷卡只用清单（话号/卷号/字数）加静态资料（卷名/简介/发行日），不加载任何正文 */
 const parts = computed(() =>
   listParts()
     .map((meta) => {
-      const chapters = loaded.value[meta.id] ?? []
+      const chapters = novelCatalog(meta.id)
       const volumes = buildVolumes(meta.id, chapters)
       return {
         id: meta.id,
         label: meta.label,
         positioning: seriesBiblio(meta.id).positioning,
-        chapters,
         total: chapters.length,
-        chars: novelTotalChars(chapters),
+        chars: novelTotalChars(meta.id),
         volumes,
         startNum: chapters[0]?.num ?? 1,
       }
@@ -119,8 +102,7 @@ function wan(chars: number): string {
 
     <main class="index-main">
       <h1 class="page-title">小说文稿</h1>
-      <p v-if="loading" class="lead">正在载入全部文稿索引…</p>
-      <p v-else class="lead">
+      <p class="lead">
         本站共收录 {{ totalChapters }} 话文稿、约 {{ wan(totalChars) }} 万字，按原作逐话重写为叙述文本，非官方译本。
         下方按篇章与单行本分卷排列，点任意一卷从该卷第一话开始读。
       </p>
