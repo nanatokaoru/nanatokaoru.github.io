@@ -17,4 +17,19 @@ describe('useReaderPrefs', () => {
     const b = useReaderPrefs()
     expect(b.direction.value).toBe('ltr')
   })
+
+  it('defaults to paged layout and persists vertical', () => {
+    const a = useReaderPrefs()
+    expect(a.layout.value).toBe('paged')
+    a.setLayout('vertical')
+    expect(a.layout.value).toBe('vertical')
+    const b = useReaderPrefs()
+    expect(b.layout.value).toBe('vertical')
+  })
+
+  it('ignores an unknown stored layout', () => {
+    localStorage.setItem('nanatokaoru.reader.layout', 'diagonal')
+    const p = useReaderPrefs()
+    expect(p.layout.value).toBe('paged')
+  })
 })

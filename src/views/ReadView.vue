@@ -34,7 +34,16 @@ interface Segment {
 
 const route = useRoute()
 const router = useRouter()
-const { direction, edition, dualSnap, setDirection, setEdition: storeEdition, setDualSnap } = useReaderPrefs()
+const {
+  direction,
+  edition,
+  dualSnap,
+  layout,
+  setDirection,
+  setEdition: storeEdition,
+  setDualSnap,
+  setLayout,
+} = useReaderPrefs()
 const progress = useReadingProgress()
 const marks = useReadMarks()
 
@@ -69,6 +78,8 @@ const id = computed(() => String(route.query.id ?? ''))
 const startAt = computed(() => (route.query.from === 'end' ? 'end' : 'start'))
 
 const snapMode = computed(() => {
+  // 竖排是连续滚动单页往下走，对开/单页的吸附口径在这里没有意义
+  if (layout.value === 'vertical') return 'page'
   if (source.value === 'dual') return dualSnap.value
   return 'page'
 })
@@ -86,7 +97,7 @@ const pageLocal = computed(() => {
   const seg = activeSegment.value
   if (!seg || seg.length <= 0) return { current: 0, total: 0 }
   const local = currentIndex.value - seg.start
-  if (source.value === 'dual' && dualSnap.value === 'spread') {
+  if (layout.value === 'paged' && source.value === 'dual' && dualSnap.value === 'spread') {
     return {
       current: Math.floor(local / 2) + 1,
       total: Math.ceil(seg.length / 2),
@@ -242,7 +253,8 @@ useDocumentTitle(documentPage)
 const settingsSummary = computed(() => {
   const bits: string[] = []
   if (chapterHasZh.value) bits.push(edition.value === 'zh' ? '中文' : '日文')
-  bits.push(direction.value === 'rtl' ? '从右到左' : '从左到右')
+  bits.push(layout.value === 'vertical' ? '竖排' : '翻页')
+  if (layout.value === 'paged') bits.push(direction.value === 'rtl' ? '从右到左' : '从左到右')
   if (source.value === 'dual') bits.push(dualSnap.value === 'spread' ? '对开' : '单页')
   return bits.join(' · ')
 })
@@ -583,6 +595,14 @@ function onStageTap(clientX: number) {
   if (!el) return
   const rect = el.getBoundingClientRect()
   const zone = readingTapZone(clientX, rect.left, rect.width)
+  // 竖排连续滚动：左/右分区不再翻页，只有中间分区开合 chrome
+  if (layout.value === 'vertical') {
+    if (zone === 'center') {
+      chromeOn.value = !chromeOn.value
+      if (!chromeOn.value) settingsOpen.value = false
+    }
+    return
+  }
   if (zone === 'left') reader.value?.slide('left')
   else if (zone === 'right') reader.value?.slide('right')
   else {
@@ -725,6 +745,26 @@ onUnmounted(() => {
           {{ dualSaving ? '保存中…' : dualMarked ? '已标双页' : '标为双页' }}
         </button>
         <span v-if="dualError" class="warn">{{ dualError }}</span>
+        <div class="segmented" role="group" aria-label="阅读排版">
+          <button
+            type="button"
+            class="seg"
+            :aria-pressed="layout === 'paged'"
+            :class="{ active: layout === 'paged' }"
+            @click="setLayout('paged')"
+          >
+            翻页
+          </button>
+          <button
+            type="button"
+            class="seg"
+            :aria-pressed="layout === 'vertical'"
+            :class="{ active: layout === 'vertical' }"
+            @click="setLayout('vertical')"
+          >
+            竖排
+          </button>
+        </div>
         <div v-if="chapterHasZh" class="segmented lang-switch" role="group" aria-label="阅读语言">
           <span class="lang-thumb" :class="{ zh: edition === 'zh' }" aria-hidden="true" />
           <button
@@ -750,6 +790,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="seg"
+            :disabled="layout === 'vertical'"
             :aria-pressed="direction === 'rtl'"
             :class="{ active: direction === 'rtl' }"
             @click="setDirection('rtl')"
@@ -759,6 +800,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="seg"
+            :disabled="layout === 'vertical'"
             :aria-pressed="direction === 'ltr'"
             :class="{ active: direction === 'ltr' }"
             @click="setDirection('ltr')"
@@ -816,6 +858,7 @@ onUnmounted(() => {
         :snap-mode="snapMode"
         :start-at="startAt"
         :open-index="resumeIndex"
+        :layout="layout"
         @index-change="currentIndex = $event"
         @edge="onEdge"
         @tap="onStageTap"

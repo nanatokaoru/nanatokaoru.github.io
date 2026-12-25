@@ -97,3 +97,12 @@ box-shadow: none;
 ## 9. 自查
 
 改完在 1440 / 390 两个宽度各看一次：行是否等高、图是否贴边、文字是否被右下看板娘压住、横向是否溢出。
+
+## 10. 竖排连续滚动（`layout: 'vertical'`）
+
+- 偏好存 `nanatokaoru.reader.layout`（`paged` / `vertical`，默认 `paged`），由 `useReaderPrefs().layout` + `setLayout()` 提供，阅读设置面板里是「翻页 / 竖排」分段；切到竖排时方向按钮置灰（竖排没有左右）。
+- 竖向是**连续滚动，不做整页吸附**：`.strip.layout-vertical` 用 `flex-direction: column` + `overflow-y: auto`、`touch-action: pan-y`、`overscroll-behavior-y: contain`（防安卓在页顶下拉刷新）、`scroll-snap-type: none`；格子 `border: 0; border-radius: 0; width: 100%`，高度 = 容器宽 ÷ 该页宽高比。
+- 竖排格子宽度必须读 `viewportWidth` 这个 ref（由 `ResizeObserver` 写到），不能直接读 `scroller.clientWidth`——后者不是响应式依赖，转屏后高度不会重算。
+- 页码由滚动反推：`logicalIndexFromScroll()` 取「页中心 ≤ 视口中线」的最后一格；`scrollToLogicalIndex()` 落到 `child.offsetTop`。方向键、`nudge()`、左右分区点击在竖排下一律不翻页，中间分区仍开合 chrome。
+- 章末接缝：`detectVerticalEdge()`（`EDGE_PX = 120`）在贴近上下边界时各触发一次 `emit('edge', ±1)`，下一话由 `prepareStrip('append')` 拼在后面，滚动位置保持不变，用户顺着往下滚就进下一话。
+- 竖排是单页顺序流：`snapMode` 在竖排下强制 `page`，页码分母按单页算（`source=dual` 的对开口径不适用）。

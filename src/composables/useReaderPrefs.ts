@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 export type ReaderDirection = 'rtl' | 'ltr'
 export type ReaderEdition = 'ja' | 'zh'
 export type DualSnapMode = 'spread' | 'page'
+export type ReaderLayout = 'paged' | 'vertical'
 
 export type NovelTextSize = 'sm' | 'md' | 'lg' | 'xl'
 export type NovelMeasure = 'narrow' | 'normal' | 'wide'
@@ -11,6 +12,7 @@ export type NovelIndent = 'indent' | 'flush'
 const DIRECTION_KEY = 'nanatokaoru.reader.direction'
 const EDITION_KEY = 'nanatokaoru.reader.edition'
 const DUAL_SNAP_KEY = 'nanatokaoru.reader.dualSnap'
+const LAYOUT_KEY = 'nanatokaoru.reader.layout'
 const TEXT_SIZE_KEY = 'nanatokaoru.reader.textSize'
 const MEASURE_KEY = 'nanatokaoru.reader.measure'
 const INDENT_KEY = 'nanatokaoru.reader.indent'
@@ -43,6 +45,24 @@ function readIndent(): NovelIndent {
   return localStorage.getItem(INDENT_KEY) === 'flush' ? 'flush' : 'indent'
 }
 
+function readLayout(): ReaderLayout {
+  try {
+    const v = localStorage.getItem(LAYOUT_KEY)
+    return v === 'vertical' || v === 'paged' ? v : 'paged'
+  } catch {
+    // 隐私模式 / 存储被禁用时退回默认翻页
+    return 'paged'
+  }
+}
+
+function writeLayout(v: ReaderLayout) {
+  try {
+    localStorage.setItem(LAYOUT_KEY, v)
+  } catch {
+    /* 写不进去不影响本次会话内的选择 */
+  }
+}
+
 /** 正文字号：桌面 / 窄屏两套像素值，窄屏比桌面小 1px 以保持原有观感 */
 export const TEXT_SIZE_PX: Record<NovelTextSize, { desk: number; narrow: number }> = {
   sm: { desk: 16, narrow: 15 },
@@ -65,6 +85,7 @@ export function useReaderPrefs() {
   const textSize = ref<NovelTextSize>(readTextSize())
   const measure = ref<NovelMeasure>(readMeasure())
   const indent = ref<NovelIndent>(readIndent())
+  const layout = ref<ReaderLayout>(readLayout())
 
   watch(
     direction,
@@ -96,6 +117,7 @@ export function useReaderPrefs() {
     (v) => localStorage.setItem(INDENT_KEY, v),
     { flush: 'sync' },
   )
+  watch(layout, (v) => writeLayout(v), { flush: 'sync' })
 
   function toggleDirection() {
     direction.value = direction.value === 'rtl' ? 'ltr' : 'rtl'
@@ -129,6 +151,10 @@ export function useReaderPrefs() {
     indent.value = next
   }
 
+  function setLayout(next: ReaderLayout) {
+    layout.value = next
+  }
+
   return {
     direction,
     edition,
@@ -136,6 +162,7 @@ export function useReaderPrefs() {
     textSize,
     measure,
     indent,
+    layout,
     toggleDirection,
     setDirection,
     setEdition,
@@ -144,5 +171,6 @@ export function useReaderPrefs() {
     setTextSize,
     setMeasure,
     setIndent,
+    setLayout,
   }
 }

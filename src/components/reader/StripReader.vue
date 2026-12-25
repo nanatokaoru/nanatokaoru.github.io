@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, shallowReactive, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowReactive, watch } from 'vue'
 import { api as viewerApi } from 'v-viewer'
 import { pageAspect } from '@/data/catalog'
 import { imageUrl } from '@/data/imageBase'
@@ -17,9 +17,13 @@ const props = withDefaults(
     openIndex?: number
     /** Alternate file for a catalog page. The page list itself stays put. */
     displaySrc?: Record<string, string>
+    /** 翻页（横向翻带）/ 竖排（纵向连续滚动）；默认翻页 */
+    layout?: 'paged' | 'vertical'
   }>(),
-  { snapMode: 'page', startAt: 'start', displaySrc: () => ({}) },
+  { snapMode: 'page', startAt: 'start', displaySrc: () => ({}), layout: 'paged' },
 )
+
+const isVertical = computed(() => props.layout === 'vertical')
 
 const emit = defineEmits<{
   'index-change': [index: number]
@@ -73,10 +77,30 @@ function isNarrowViewport() {
   return (scroller.value?.clientWidth ?? viewportWidth.value ?? 1280) < MOBILE_WIDTH
 }
 
-/** 实测当前视口能容纳几页：优先按已布局格子的真实宽度累计，量不到再按宽高比估算 */
+/** 实测当前视口能容纳几页：优先按已布局格子的真实尺寸累计，量不到再按宽高比估算 */
 function measuredVisibleCount(): number {
   const el = scroller.value
   const width = el?.clientWidth ?? 0
+  const height = el?.clientHeight ?? 0
+  if (isVertical.value) {
+    if (!height) return 1
+    if (el && el.children.length > 0) {
+      let acc = 0
+      let count = 0
+      for (const child of Array.from(el.children) as HTMLElement[]) {
+        const h = child.getBoundingClientRect().height
+        if (h < 2) continue
+        acc += h
+        count += 1
+        if (acc >= height) break
+      }
+      if (count > 0) return count
+    }
+    const known = aspects.value.filter((a) => typeof a === 'number' && a > 0)
+    const avgAspect = known.length > 0 ? known.reduce((n, a) => n + a, 0) / known.length : DEFAULT_ASPECT
+    const slotH = (width || 1) / avgAspect
+    return Math.max(1, Math.ceil(height / slotH))
+  }
   if (!width) return 1
   if (el && el.children.length > 0) {
     let acc = 0
@@ -90,11 +114,11 @@ function measuredVisibleCount(): number {
     }
     if (count > 0) return count
   }
-  const height = stripHeight.value
-  if (!height) return 1
+  const h = stripHeight.value
+  if (!h) return 1
   const known = aspects.value.filter((a) => typeof a === 'number' && a > 0)
   const avgAspect = known.length > 0 ? known.reduce((n, a) => n + a, 0) / known.length : DEFAULT_ASPECT
-  const slotW = height * avgAspect
+  const slotW = h * avgAspect
   return Math.max(1, Math.ceil(width / slotW))
 }
 
@@ -322,6 +346,14 @@ function renderSrc(page: string) {
 
 function slotStyle(slot: number) {
   const aspect = aspects.value[slot] ?? DEFAULT_ASPECT
+  if (isVertical.value) {
+    // 竖排下每页宽度=容器宽、高度=宽/宽高比；width 必须读 viewportWidth 这个 ref，
+    // 直接读 scroller.clientWidth 不是响应式依赖，转屏后高度不会重算。
+    const width = viewportWidth.value || (scroller.value?.clientWidth ?? 0)
+    if (!width) return { aspectRatio: String(aspect), width: '100%' }
+    const height = Math.max(1, Math.round(width / aspect))
+    return { width: '100%', height: `${height}px`, flexBasis: `${height}px` }
+  }
   const height = stripHeight.value
   if (!height) return { aspectRatio: String(aspect) }
   const width = Math.max(1, Math.round(height * aspect))
@@ -379,6 +411,16 @@ let syncTimer: ReturnType<typeof setTimeout> | null = null
 
 function openingIndex() {
   const max = Math.max(0, props.pages.length - 1)
+  if (isVertical.value) {
+    if (
+      typeof props.openIndex === 'number' &&
+      Number.isInteger(props.openIndex) &&
+      props.openIndex >= 0
+    ) {
+      return Math.min(props.openIndex, max)
+    }
+    return props.startAt === 'end' ? max : 0
+  }
   if (
     typeof props.openIndex === 'number' &&
     Number.isInteger(props.openIndex) &&
@@ -467,6 +509,23 @@ function logicalIndexFromScroll(): number {
   if (!el || props.pages.length === 0) return 0
   const children = Array.from(el.children) as HTMLElement[]
   if (!children.length) return 0
+  if (isVertical.value) {
+    // 某一页的中心越过视口中线即判为当前页：取中线之上、最后一个中心过线的格子
+    const edge = el.getBoundingClientRect()
+    const midY = edge.top + el.clientHeight / 2
+    let best = 0
+    let bestCenter = -Infinity
+    children.forEach((child, i) => {
+      const box = child.getBoundingClientRect()
+      if (box.height < 2) return
+      const center = box.top + box.height / 2
+      if (center <= midY && center > bestCenter) {
+        bestCenter = center
+        best = i
+      }
+    })
+    return best
+  }
   const edge = el.getBoundingClientRect()
   let best = 0
   let bestDist = Infinity
@@ -591,6 +650,18 @@ function scrollToLogicalIndex(logical: number, behavior: ScrollBehavior = 'auto'
   const child = el.children[logical] as HTMLElement | undefined
   if (!child) return
 
+  if (isVertical.value) {
+    const span = Math.max(0, el.scrollHeight - el.clientHeight)
+    const top = Math.max(0, Math.min(span, child.offsetTop))
+    programmaticTarget = logical
+    syncingFromCode = true
+    stopSlide()
+    if (syncTimer) clearTimeout(syncTimer)
+    el.scrollTo({ top, behavior: behavior === 'smooth' ? 'smooth' : 'auto' })
+    syncTimer = setTimeout(() => releaseProgrammaticScroll(), 80)
+    return
+  }
+
   const span = Math.max(0, el.scrollWidth - el.clientWidth)
   const raw =
     props.direction === 'rtl'
@@ -663,6 +734,7 @@ function place(next: number, behavior: ScrollBehavior = 'auto') {
 }
 
 function nudge(delta: number) {
+  if (isVertical.value) return
   cancelSwitchAnchor()
   userMoved = true
   const moved = advanceIndex(index.value, delta, props.snapMode, props.pages.length)
@@ -690,6 +762,7 @@ function syncFromScroll(snap: boolean) {
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+  if (isVertical.value) return
   const tag = (e.target as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA') return
   e.preventDefault()
@@ -701,6 +774,12 @@ function onWheel(e: WheelEvent) {
   if (!el || !ready.value) return
   cancelSwitchAnchor()
   userMoved = true
+  if (isVertical.value) {
+    // 纵向连续滚动交给原生滚动条；停稳后按中线推导当前页，不做整页吸附
+    if (wheelTimer) clearTimeout(wheelTimer)
+    wheelTimer = setTimeout(() => syncFromScroll(false), 140)
+    return
+  }
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
     e.preventDefault()
     el.scrollLeft += e.deltaY
@@ -723,10 +802,31 @@ function isScrolling(): boolean {
   )
 }
 
+// 竖排：滚动到距上下边界 EDGE_PX 内时沿接缝续接上下一话；同一边界只触发一次，离开后再复位
+const EDGE_PX = 120
+let lastVerticalEdge: -1 | 1 | 0 = 0
+
+function detectVerticalEdge() {
+  const el = scroller.value
+  if (!el) return
+  const nearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - EDGE_PX
+  const nearTop = el.scrollTop <= EDGE_PX
+  if (nearBottom && lastVerticalEdge !== 1) {
+    lastVerticalEdge = 1
+    emit('edge', 1)
+  } else if (nearTop && lastVerticalEdge !== -1) {
+    lastVerticalEdge = -1
+    emit('edge', -1)
+  } else if (!nearBottom && !nearTop) {
+    lastVerticalEdge = 0
+  }
+}
+
 function onScroll() {
   lastScrollAt = performance.now()
   if (!userMoved || !ready.value) return
   syncFromScroll(false)
+  if (isVertical.value) detectVerticalEdge()
 }
 
 function clearTapTimer() {
@@ -744,7 +844,7 @@ function onPointerDown(e: PointerEvent) {
   userMoved = true
   dragStartX = e.clientX
   dragStartY = e.clientY
-  dragStartScroll = el.scrollLeft
+  dragStartScroll = isVertical.value ? el.scrollTop : el.scrollLeft
   if (tapTimer) {
     clearTapTimer()
     suppressTap = true
@@ -757,7 +857,11 @@ function onPointerDown(e: PointerEvent) {
 function onPointerMove(e: PointerEvent) {
   const el = scroller.value
   if (!el || !dragging.value) return
-  el.scrollLeft = dragStartScroll - (e.clientX - dragStartX)
+  if (isVertical.value) {
+    el.scrollTop = dragStartScroll - (e.clientY - dragStartY)
+  } else {
+    el.scrollLeft = dragStartScroll - (e.clientX - dragStartX)
+  }
 }
 
 function onPointerUp(e: PointerEvent) {
@@ -808,6 +912,7 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
     userMoved = false
     ready.value = false
     resetWarm()
+    lastVerticalEdge = 0
     // Slot widths are reserved via frozen aspect ratios, so we can place
     // immediately without waiting for image decode (that was the visible load flash).
     aspects.value = freezeAspects(props.pages)
@@ -835,22 +940,30 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
 
   // append / prepend: keep current view; only extend aspect table.
   const el = scroller.value
-  const prevLeft = el?.scrollLeft ?? 0
-  const prevWidth = el?.scrollWidth ?? 0
+  const vertical = isVertical.value
+  const prevScroll = el ? (vertical ? el.scrollTop : el.scrollLeft) : 0
+  const prevExtent = el ? (vertical ? el.scrollHeight : el.scrollWidth) : 0
   aspects.value = freezeAspects(props.pages)
   await nextTick()
   if (token !== prepareToken || !el) return
   syncMeasuredAspects()
 
   if (kind === 'prepend') {
-    const grew = el.scrollWidth - prevWidth
+    const grew = (vertical ? el.scrollHeight : el.scrollWidth) - prevExtent
     // A chapter jump may already have chosen a page. Don't drag the view back.
-    if (grew !== 0 && programmaticTarget === null) el.scrollLeft = prevLeft + grew
+    if (grew !== 0 && programmaticTarget === null) {
+      if (vertical) el.scrollTop = prevScroll + grew
+      else el.scrollLeft = prevScroll + grew
+    }
     scrollToLogicalIndex(programmaticTarget ?? index.value, 'auto')
   } else if (programmaticTarget !== null) {
     scrollToLogicalIndex(programmaticTarget, 'auto')
-  } else if (ready.value && Math.abs(el.scrollLeft - prevLeft) > 1) {
-    el.scrollLeft = prevLeft
+  } else if (ready.value) {
+    const cur = vertical ? el.scrollTop : el.scrollLeft
+    if (Math.abs(cur - prevScroll) > 1) {
+      if (vertical) el.scrollTop = prevScroll
+      else el.scrollLeft = prevScroll
+    }
   }
   touchWindow(index.value)
   touchThumbWindow(index.value)
@@ -879,7 +992,8 @@ watch(
 watch(
   () => props.direction,
   async () => {
-    if (!ready.value) return
+    // 竖排下方向无意义：方向变化不重排
+    if (isVertical.value || !ready.value) return
     await nextTick()
     scrollToLogicalIndex(index.value, 'auto')
   },
@@ -910,6 +1024,12 @@ watch(
     place(openingIndex(), 'auto')
   },
 )
+
+watch(isVertical, async () => {
+  if (!ready.value) return
+  await nextTick()
+  scrollToLogicalIndex(index.value, 'auto')
+})
 
 let stripObserver: ResizeObserver | null = null
 
@@ -944,6 +1064,7 @@ defineExpose({ nudge, slide, place, index, isScrolling, prefetch: prefetchUrls }
       class="strip"
       :class="{
         rtl: direction === 'rtl',
+        'layout-vertical': isVertical,
         'switch-a': switchTick > 0 && switchTick % 2 === 1,
         'switch-b': switchTick > 0 && switchTick % 2 === 0,
         'is-switching': switching,
@@ -1020,6 +1141,29 @@ defineExpose({ nudge, slide, place, index, isScrolling, prefetch: prefetchUrls }
 
 .strip.rtl {
   direction: rtl;
+}
+
+/*
+ * 竖排连续滚动：flex 纵向堆叠、纵向滚动，不做整页吸附。
+ * TODO(vertical): 按滚动方向重算预热半径；dual 对开模式的竖排适配；竖排性能精调。
+ */
+.strip.layout-vertical {
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
+  /* 防 Android Chrome 在页顶触发下拉刷新 */
+  overscroll-behavior-y: contain;
+  scroll-snap-type: none;
+  /* chrome 收起时第一屏最上面那页的上边缘避开状态栏/刘海 */
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.strip.layout-vertical .slot {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 .strip:active {
