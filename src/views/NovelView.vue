@@ -200,6 +200,17 @@ const barHidden = ref(false)
 let lastScrollY = 0
 let scrollTicking = false
 
+/**
+ * 通篇阅读进度：顶部一条 2px 的线，只用 scaleX 更新，
+ * 既不改布局也不触发重排；正文短到不用滚时保持 0。
+ */
+const readProgress = ref(0)
+
+function updateProgress() {
+  const max = document.documentElement.scrollHeight - window.innerHeight
+  readProgress.value = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+}
+
 function onScroll() {
   if (scrollTicking) return
   scrollTicking = true
@@ -211,6 +222,7 @@ function onScroll() {
       else if (delta < 0) barHidden.value = false
       lastScrollY = y
     }
+    updateProgress()
     scrollTicking = false
   })
 }
@@ -221,6 +233,13 @@ watch(tocOpen, (open) => {
 
 watch(num, () => {
   barHidden.value = false
+  readProgress.value = 0
+  void nextTick(updateProgress)
+})
+
+// 正文是异步塞进来的，换话/载入完成后高度才准
+watch(loading, () => {
+  void nextTick(updateProgress)
 })
 
 function goNeighbor(direction: 'prev' | 'next') {
@@ -255,10 +274,13 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', updateProgress)
+  updateProgress()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', updateProgress)
 })
 
 /** 顶栏中央显示当前话，比固定写「小说文稿」有用 */
@@ -288,6 +310,10 @@ function novelLink(n: number) {
 
 <template>
   <div class="novel-page">
+    <div class="read-progress" aria-hidden="true">
+      <span class="read-progress-fill" :style="{ transform: `scaleX(${readProgress})` }" />
+    </div>
+
     <header class="novel-bar" :class="{ 'is-hidden': barHidden }">
       <BackLink
         variant="icon"
@@ -494,6 +520,33 @@ function novelLink(n: number) {
 /* 向下读时让出屏幕，向上滚立刻回来 */
 .novel-bar.is-hidden {
   transform: translateY(calc(-100% - 1px));
+}
+
+/* 顶部阅读进度：顶栏收起时它仍在，读到哪里一眼可见；正文不够一屏时自然为 0 */
+.read-progress {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: 4;
+  height: 3px;
+  pointer-events: none;
+}
+
+.read-progress-fill {
+  display: block;
+  height: 100%;
+  /* 深色下 --color-accent 太沉，用 accent-ink 才看得见这条线 */
+  background: var(--color-accent-ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 90ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .read-progress-fill {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
