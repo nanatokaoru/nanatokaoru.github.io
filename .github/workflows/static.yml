@@ -37,7 +37,19 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # 压缩脚本要把 1 万多张原图转成 WebP、删掉没引用的图、改写 src/data 里的路径，
+      # 全量跑一次要几分钟，是每次 push 最耗时的步骤。按「原图 + 数据 + 脚本」的哈希缓存
+      # 处理结果：三者都没动过就整步跳过，只还原 900MB 的成品目录。
+      - name: Cache shrunken images
+        id: imgcache
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/image
+            src/data
+          key: pages-images-${{ hashFiles('public/image/**', 'src/data/**', 'scripts/shrink_for_pages.py') }}
       - name: Shrink images for the Pages size limit
+        if: steps.imgcache.outputs.cache-hit != 'true'
         run: |
           python3 -m pip install --disable-pip-version-check --break-system-packages 'pillow>=10,<12'
           python3 scripts/shrink_for_pages.py
