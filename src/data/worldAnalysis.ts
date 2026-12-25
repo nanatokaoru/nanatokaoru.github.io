@@ -1,4 +1,4 @@
-import raw from './world-analysis.json'
+import index from './world-analysis-index.json'
 
 export interface ArticleSource {
   title: string
@@ -15,20 +15,24 @@ export interface WorldArticle {
   kicker: string
   title: string
   summary: string
-  /** 正文，轻量 Markdown 子集：## / ### / #### 标题、- 列表、1. 列表、| 表格、**加粗**。 */
-  body: string
   /** 摘自哪一次对话；缺省时用全局来源。 */
   source?: ArticleSource
 }
 
 export const WORLD_ARTICLE_SOURCE: ArticleSource = {
-  url: raw.source,
-  title: raw.sourceTitle,
-  capturedAt: raw.capturedAt,
+  url: index.source,
+  title: index.sourceTitle,
+  capturedAt: index.capturedAt,
   kind: 'dialog',
 }
 
-export const WORLD_ARTICLES = raw.articles as WorldArticle[]
+/**
+ * 列表只需要元信息。正文每篇十几 KB，十五篇加起来 235KB（gzip 86KB），
+ * 原来世界观页一进来就全下；现在拆成 `world-bodies/<slug>.json`，
+ * 单篇页打开哪篇取哪篇。底本仍是 `world-analysis.json`，用
+ * `npm run world:split` 重新生成这两份。
+ */
+export const WORLD_ARTICLES = index.articles as WorldArticle[]
 
 /** 列表页的分组：十二篇拆解加采访全部平铺太长，按来源收成可折叠的三组。 */
 export interface WorldArticleGroup {
@@ -72,10 +76,33 @@ export function findWorldArticle(slug: string): WorldArticle | undefined {
 }
 
 export function articleNeighbors(slug: string) {
-  const index = WORLD_ARTICLES.findIndex((article) => article.slug === slug)
-  if (index < 0) return { prev: undefined, next: undefined }
+  const idx = WORLD_ARTICLES.findIndex((article) => article.slug === slug)
+  if (idx < 0) return { prev: undefined, next: undefined }
   return {
-    prev: index > 0 ? WORLD_ARTICLES[index - 1] : undefined,
-    next: index < WORLD_ARTICLES.length - 1 ? WORLD_ARTICLES[index + 1] : undefined,
+    prev: idx > 0 ? WORLD_ARTICLES[idx - 1] : undefined,
+    next: idx < WORLD_ARTICLES.length - 1 ? WORLD_ARTICLES[idx + 1] : undefined,
   }
+}
+
+const BODIES = import.meta.glob('./world-bodies/*.json', { import: 'default' }) as Record<
+  string,
+  () => Promise<{ body?: string }>
+>
+
+const bodyCache = new Map<string, string>()
+
+/** 取一篇正文。同一篇只拉一次；拉过的留在内存里，来回翻页不再走网络。 */
+export async function loadArticleBody(slug: string): Promise<string> {
+  const cached = bodyCache.get(slug)
+  if (cached !== undefined) return cached
+  const loader = BODIES[`./world-bodies/${slug}.json`]
+  if (!loader) return ''
+  const mod = await loader()
+  const body = mod?.body ?? ''
+  bodyCache.set(slug, body)
+  return body
+}
+
+export function hasArticleBody(slug: string): boolean {
+  return `./world-bodies/${slug}.json` in BODIES
 }

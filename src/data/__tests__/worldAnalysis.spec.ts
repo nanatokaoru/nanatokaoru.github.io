@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { WORLD_ARTICLE_GROUPS, WORLD_ARTICLES, WORLD_ARTICLE_SOURCE, articleNeighbors, findWorldArticle } from '../worldAnalysis'
+import {
+  WORLD_ARTICLE_GROUPS,
+  WORLD_ARTICLES,
+  WORLD_ARTICLE_SOURCE,
+  articleNeighbors,
+  findWorldArticle,
+  hasArticleBody,
+  loadArticleBody,
+} from '../worldAnalysis'
 
 describe('worldAnalysis', () => {
   it('keeps the original-work articles in reading order', () => {
@@ -23,13 +31,23 @@ describe('worldAnalysis', () => {
     expect(new Set(WORLD_ARTICLES.map((a) => a.slug)).size).toBe(WORLD_ARTICLES.length)
   })
 
-  it('every article has metadata and a body', () => {
+  it('every article has metadata and an on-demand body', async () => {
     for (const article of WORLD_ARTICLES) {
       expect(article.title.length).toBeGreaterThan(0)
       expect(article.kicker.length).toBeGreaterThan(0)
       expect(article.summary.length).toBeGreaterThan(0)
-      expect(article.body.length).toBeGreaterThan(500)
+      // 正文拆成独立文件，列表页不再下载；这里逐篇按需取来校验还在
+      expect(hasArticleBody(article.slug)).toBe(true)
+      const body = await loadArticleBody(article.slug)
+      expect(body.length).toBeGreaterThan(500)
     }
+  })
+
+  it('caches the body once loaded', async () => {
+    const first = await loadArticleBody('nana')
+    const second = await loadArticleBody('nana')
+    expect(second).toBe(first)
+    expect(await loadArticleBody('missing')).toBe('')
   })
 
   it('looks articles up by slug', () => {
@@ -62,11 +80,11 @@ describe('worldAnalysis', () => {
     ])
   })
 
-  it('keeps interview articles citable to their own source', () => {
+  it('keeps interview articles citable to their own source', async () => {
     const interview = findWorldArticle('interview-tanaka-keiichi')
     expect(interview?.kicker).toBe('作者采访')
     expect(interview?.source?.url).toBe('https://booklive.jp/feature/index/id/wagakoma10')
-    expect(interview?.body).toContain('BookLive')
+    expect(await loadArticleBody('interview-tanaka-keiichi')).toContain('BookLive')
 
     const harem = findWorldArticle('interview-harem-24')
     expect(harem?.kicker).toBe('作者采访')

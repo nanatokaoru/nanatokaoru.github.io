@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import BackLink from '@/components/BackLink.vue'
 import ProseContent from '@/components/ProseContent.vue'
@@ -10,6 +10,7 @@ import {
   WORLD_ARTICLE_SOURCE,
   articleNeighbors,
   findWorldArticle,
+  loadArticleBody,
 } from '@/data/worldAnalysis'
 
 const route = useRoute()
@@ -25,8 +26,24 @@ const index = computed(() => WORLD_ARTICLES.findIndex((item) => item.slug === sl
 
 const source = computed(() => article.value?.source ?? WORLD_ARTICLE_SOURCE)
 
+// 正文按篇异步取：列表页不再为十五篇正文付下载费
+const body = ref('')
+const bodyLoading = ref(true)
+
+watch(
+  slug,
+  async (next) => {
+    bodyLoading.value = true
+    const text = await loadArticleBody(next)
+    if (slug.value !== next) return
+    body.value = text
+    bodyLoading.value = false
+  },
+  { immediate: true },
+)
+
 // 正文首行是原文的一级标题，页头已经展示过，渲染时去掉避免重复
-const bodyText = computed(() => (article.value?.body ?? '').replace(/^\s*#{1,2}\s+[^\n]*\n+/, ''))
+const bodyText = computed(() => body.value.replace(/^\s*#{1,2}\s+[^\n]*\n+/, ''))
 
 /** 长文目录：取二级/三级标题与自动锚点，最少三节才出目录 */
 const outline = computed(() => outlineOf(parseProse(bodyText.value), 3))
@@ -97,7 +114,10 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
       </details>
 
       <article class="article-body card">
-        <ProseContent :text="bodyText" />
+        <ProseContent v-if="!bodyLoading" :text="bodyText" />
+        <div v-else class="body-loading skeleton" aria-live="polite">
+          <span class="muted">正文加载中…</span>
+        </div>
       </article>
 
       <nav class="pager" aria-label="前后篇">
@@ -282,6 +302,15 @@ const canBalanceTitle = computed(() => !/[：:]/.test(article.value?.title ?? ''
 
 .article-body {
   padding: 32px clamp(20px, 4vw, 40px) 34px;
+}
+
+/* 正文按篇异步取，占位留一层骨架，避免版心先塌后跳 */
+.body-loading {
+  min-height: 46vh;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-card);
+  --skeleton-highlight: rgba(255, 255, 255, 0.12);
 }
 
 .pager {
