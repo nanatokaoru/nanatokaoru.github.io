@@ -117,6 +117,16 @@ function prefetchShown(urls: string[]) {
   prefetchPages(urls.map((url) => pageImage(url, 'zh')))
 }
 
+/**
+ * 相邻话只预热接缝处的几页。阅读器已经按「当前页 ±2」自己放图，
+ * 这里把整话（四十多张大图）一次性拉下来纯属浪费。
+ */
+function prefetchSeam(pages: string[], side: 'head' | 'tail') {
+  const slice = side === 'head' ? pages.slice(0, 3) : pages.slice(-3)
+  prefetchPages(slice)
+  prefetchShown(slice)
+}
+
 let editionTicket = 0
 let pendingEdition: 'ja' | 'zh' | null = null
 
@@ -126,8 +136,11 @@ async function setEdition(next: 'ja' | 'zh') {
   const ticket = ++editionTicket
   pendingEdition = next
   const urls = stripPages.value.map((url) => pageImage(url, next))
-  prefetchPages(urls)
-  await whenPagesReady(urls)
+  // 每页宽高比来自 page-aspects.json，切版式不再依赖图片本身；只把眼前这几页
+  // 先下好，剩下的等翻过去由阅读器按需取（整话预取会是十几个 MB）。
+  const near = urls.slice(Math.max(0, currentIndex.value - 2), currentIndex.value + 3)
+  prefetchPages(near)
+  await whenPagesReady(near)
   if (ticket !== editionTicket) return
   pendingEdition = null
   if (edition.value !== next) {
@@ -374,8 +387,7 @@ async function warmNeighbor(chapterId: string, delta: -1 | 1, token: number) {
   if (token !== warmToken || !segmentFor(chapterId) || segmentFor(neighborId)) return
   // Only the following chapter is spliced in early. Inserting the previous
   // one would shove the page the reader is already looking at.
-  prefetchPages(resolved.pages)
-  prefetchShown(resolved.pages)
+  prefetchSeam(resolved.pages, 'head')
   if (delta === 1) appendWhenIdle(neighborId, token)
 }
 
@@ -405,8 +417,7 @@ async function goChapter(delta: -1 | 1) {
     if (!resolved?.pages.length) return
     if (delta === 1) appendChapter(neighborId)
     else prependChapter(neighborId)
-    prefetchPages(resolved.pages)
-  prefetchShown(resolved.pages)
+    prefetchSeam(resolved.pages, delta === 1 ? 'head' : 'tail')
   }
   const seg = segmentFor(neighborId)
   if (!seg) return
@@ -457,8 +468,7 @@ async function settleEdge(overflow: -1 | 1) {
     if (!resolved?.pages.length) return
     if (overflow === 1) appendChapter(neighborId)
     else prependChapter(neighborId)
-    prefetchPages(resolved.pages)
-  prefetchShown(resolved.pages)
+    prefetchSeam(resolved.pages, overflow === 1 ? 'head' : 'tail')
   }
   const seg = segmentFor(neighborId)
   if (!seg) return

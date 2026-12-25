@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, shallowReactive, watch } from 'vue'
 import { api as viewerApi } from 'v-viewer'
-import { pageAspect, prefetchPages } from '@/data/catalog'
+import { pageAspect } from '@/data/catalog'
 import { advanceIndex, snapIndex } from './stripMath'
 import { describePagesChange } from './pagesChange'
 
@@ -37,6 +37,24 @@ const stripHeight = ref(0)
 const missingPages = ref<string[]>([])
 // Pages whose image has finished loading; keyed by URL so re-appended pages stay loaded
 const loadedPages = shallowReactive(new Set<string>())
+/**
+ * 只有当前页附近的格子才挂 `src`。
+ *
+ * 以前每一页的 `<img>` 都直接写死 `src`，翻开一话（四十多张、本地十三 MB）
+ * 会把整话放大图一次性拉光，而屏幕上通常只看得到一两页。现在按「当前页 ±2」
+ * 逐步放出，翻到哪加载到哪；已经放出的格子不再收回，回翻不会重下。
+ * 每页的宽高比来自 `page-aspects.json`，所以没挂图的格子预留宽度也是准的。
+ */
+const NEAR_RADIUS = 2
+const nearSlots = shallowReactive(new Set<number>())
+
+function touchWindow(center: number) {
+  const last = props.pages.length - 1
+  if (last < 0) return
+  const from = Math.max(0, center - NEAR_RADIUS)
+  const to = Math.min(last, center + NEAR_RADIUS)
+  for (let i = from; i <= to; i += 1) nearSlots.add(i)
+}
 // 显示的图片地址整体切换（如中/日文）时加一，用来让整条阅读带做一次很短的淡入；
 // 只改透明度，不碰图片节点与布局。
 const switchTick = ref(0)
@@ -378,6 +396,7 @@ function scrollToLogicalIndex(logical: number, behavior: ScrollBehavior = 'auto'
 function emitIndex(next: number) {
   const clamped = Math.max(0, Math.min(Math.max(props.pages.length - 1, 0), next))
   index.value = clamped
+  touchWindow(clamped)
   emit('index-change', clamped)
 }
 
@@ -523,12 +542,6 @@ function onDblClick(logical: number) {
   })
 }
 
-function windowAround(center: number, radius = 2) {
-  const start = Math.max(0, center - radius)
-  const end = Math.min(props.pages.length, center + radius + 1)
-  return props.pages.slice(start, end)
-}
-
 async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
   const token = ++prepareToken
   const openAt = kind === 'replace' ? openingIndex() : index.value
@@ -553,8 +566,9 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
       scrollToLogicalIndex(openAt, 'auto')
       ready.value = true
     })
-    prefetchPages(windowAround(openAt, 3))
-    prefetchPages(props.pages)
+    // 只把当前页附近几页的图放出来。整话预取（原来这两行）会把四十多张
+    // 大图一次拉完，而屏幕上只看得到一两页。
+    touchWindow(openAt)
     return
   }
 
@@ -577,7 +591,7 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
   } else if (ready.value && Math.abs(el.scrollLeft - prevLeft) > 1) {
     el.scrollLeft = prevLeft
   }
-  prefetchPages(props.pages)
+  touchWindow(index.value)
 }
 
 watch(
@@ -688,13 +702,14 @@ defineExpose({ nudge, slide, place, index, isScrolling })
         <p v-if="missingPages.includes(shownSrc(page))" class="missing-note">这一页没有找到</p>
         <template v-else>
           <div
-            v-if="backdrop(page)"
+            v-if="backdrop(page) && nearSlots.has(i)"
             class="slot-thumb"
             :class="{ 'is-done': !isLoading(page) }"
             :style="{ backgroundImage: `url('${backdrop(page)}')` }"
             aria-hidden="true"
           />
           <img
+            v-if="nearSlots.has(i)"
             :src="shownSrc(page)"
             :alt="`page-${i + 1}`"
             draggable="false"

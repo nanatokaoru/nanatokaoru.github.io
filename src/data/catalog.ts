@@ -15,6 +15,7 @@ import book3Dual from '@/data/book3-dual-pictures.json'
 import volumeMaxPages from '@/data/volume-max-pages.json'
 import { pagesInRange } from './chapterPages'
 import { applyDualMark, type DualItem } from './dualSpreads'
+import { staticAspect } from './pageAspects'
 
 export type { GalleryKind, PartId, ReadSource }
 
@@ -169,8 +170,8 @@ const pageLoads = new Map<string, Promise<void>>()
 
 export function pageAspect(url: string): number | undefined {
   const meta = pageMeta.get(url)
-  if (!meta?.height) return undefined
-  return meta.width / meta.height
+  if (meta?.height) return meta.width / meta.height
+  return staticAspect(url)
 }
 
 function loadPage(url: string) {
