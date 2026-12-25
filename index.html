@@ -8,7 +8,13 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="奈奈与薰">
+    <!--
+      iOS 加到主屏后的状态栏：深色主题想要真沉浸（内容压到状态栏底下），
+      所以开机脚本会按主题把它在 default / black-translucent 之间切一次；
+      black-translucent 是白字，浅色主题下会白字压白底，必须留在 default。
+    -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- 全站提供浅色与深色两套纸面；声明 light dark 可避免浏览器再做“强制深色”反色 -->
@@ -35,6 +41,15 @@
         // 手机状态栏/地址栏取色跟着走，深色下别再挂一条亮粉
         var bar = document.querySelector('meta[name="theme-color"]')
         if (bar) bar.setAttribute('content', theme === 'dark' ? '#161014' : '#b03d6e')
+        // 深色主题下让 iOS 主屏状态栏透明、正文压到它下面；浅色仍用 default，
+        // 因为 black-translucent 的状态栏文字是白的，浅底上会看不见
+        var statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+        if (statusBar) {
+          statusBar.setAttribute(
+            'content',
+            theme === 'dark' ? 'black-translucent' : 'default',
+          )
+        }
       })()
     </script>
     <title>奈奈与薰的SM日记</title>

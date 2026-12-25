@@ -88,6 +88,12 @@ box-shadow: none;
 - LQIP 路径由 `backdrop()` 从 `/image/a/b/6.jpg` 推导 `/thumbs/lqip/a/b/6.webp`，与 `scripts/make_lqip.py` 一一对应；不在 `/image/` 下的地址不垫底。
 - 出网地址一律走 `renderSrc()`（`imageUrl()` 套 `VITE_IMAGE_BASE`），`shownSrc()` 保留目录里的 `/image/...` 原样给垫底图和宽高比表查；`onShownLoad` 比对 `src` 属性时要比 `imageUrl(src)`，否则配了图片基址后每张图都会被当成「过期的 load」丢掉。
 
-## 8. 自查
+## 8. 手机状态栏与安全区
+
+- `index.html` 已有 `viewport-fit=cover` + `env(safe-area-inset-*)` 全套；新增吸顶栏、底部悬浮控件时，padding/margin 必须带 `env(safe-area-inset-top|bottom)`，否则在主屏 PWA 和横屏下会被刘海、状态栏、小白条压住。
+- **网站自身无法让普通浏览器标签页进入沉浸式**——状态栏由宿主 App/系统画。能做的只有三件：`theme-color` 给 Android 工具栏取色（已跟随纸面主题）、`manifest.display: standalone` 让「添加到主屏」整屏运行、iOS 主屏下 `apple-mobile-web-app-status-bar-style` 决定状态栏是否透明。
+- 该 meta 由 `index.html` 里的开机脚本按主题切换：深色 `black-translucent`（真沉浸，内容压到状态栏下，正文吃 `safe-area-inset-top`），浅色 `default`。不要写死 `black-translucent`——它的状态栏文字是白的，浅色纸面上会白字压白底。
+
+## 9. 自查
 
 改完在 1440 / 390 两个宽度各看一次：行是否等高、图是否贴边、文字是否被右下看板娘压住、横向是否溢出。
