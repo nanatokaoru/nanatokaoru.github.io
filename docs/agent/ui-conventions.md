@@ -37,6 +37,20 @@
 - `@media (max-width: 720px)`：正文与组件级微调（字号、内边距、资料栏小图 88px、看板娘 132×184）。
 - `@media (max-width: 800px)` 里统一把 `input / select / textarea` 的字号提到 16px（`!important` 压过组件类名）：iOS Safari 聚焦小于 16px 的输入框会整页放大且不缩回，搜索框一点就把内容顶出视界。
 
+### 2.1 `type="search"` 输入框必须归零原生外观
+
+`<input type="search">` 在 iOS 上有原生的 searchfield 外观：聚焦时会在输入框四周画一圈**方角**高亮，不跟随外层胶囊圆角，而且**只写 `outline: none` 压不住**。凡是 `type="search"` 的输入框都要带上：
+
+```css
+appearance: none;
+-webkit-appearance: none;
+border: 0;
+border-radius: inherit;   /* 圆角交给外层容器 */
+box-shadow: none;
+```
+
+同时把 `::-webkit-search-decoration` / `::-webkit-search-results-button` / `::-webkit-search-results-decoration` 一起 `display: none`。聚焦态只由容器 `.field:focus-within` 画圆角光圈。现状：`SearchView.vue` 的 `.field-input`、`NovelView.vue` 的 `.toc-input`。
+
 ## 3. 卡片网格（人物卡 / 文章卡 / 书目卡）
 
 - **行内等高**：网格默认 `stretch`，卡片 `height:100%`，文字块 `flex:1`。不要为了「紧凑」改成 `align-items:start`，那会让同一行卡片高低不齐。

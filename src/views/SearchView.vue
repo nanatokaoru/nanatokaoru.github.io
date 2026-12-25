@@ -277,16 +277,33 @@ function moveFocus(event: KeyboardEvent) {
 .field-input {
   flex: 1;
   min-width: 0;
-  border: none;
-  background: none;
+  /*
+   * type="search" 在 iOS 上有原生的 searchfield 外观：聚焦时它会在输入框四周画一圈
+   * 方角高亮，且不跟随外层的胶囊圆角；只写 outline: none 压不住。
+   * 这里把 appearance 归零、圆角继承外层，聚焦样式只留在 .field:focus-within 上。
+   */
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1;
 }
 
-.field-input:focus {
+.field-input:focus,
+.field-input:focus-visible {
   outline: none;
+  box-shadow: none;
+}
+
+.field-input::-webkit-search-decoration,
+.field-input::-webkit-search-results-button,
+.field-input::-webkit-search-results-decoration {
+  display: none;
 }
 
 .field-input::-webkit-search-cancel-button {

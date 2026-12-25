@@ -993,6 +993,9 @@ function novelLink(n: number) {
   min-width: 0;
   height: 32px;
   padding: 0 12px;
+  /* type="search" 在 iOS 上会画一圈方角原生高亮，只写 outline: none 压不住 */
+  appearance: none;
+  -webkit-appearance: none;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-bg);
@@ -1002,6 +1005,13 @@ function novelLink(n: number) {
   font-family: inherit;
   outline: none;
   transition: box-shadow 140ms ease;
+}
+
+.toc-input::-webkit-search-decoration,
+.toc-input::-webkit-search-cancel-button,
+.toc-input::-webkit-search-results-button,
+.toc-input::-webkit-search-results-decoration {
+  display: none;
 }
 
 .toc-input::placeholder {
