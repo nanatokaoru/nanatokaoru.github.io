@@ -127,6 +127,8 @@ node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPo
 - 写测试 → `.ai-readme/repo-wiki/generated/测试框架.md`
 - 业务背景/术语/规则 → `.ai-readme/repo-wiki/manual/业务知识.md`
 - 往站点补内容（加图/加话/文稿/文章）→ `.ai-readme/repo-wiki/manual/内容维护手册.md`
+- 图片体积/压缩/缩略图与 404 → `.ai-readme/repo-wiki/manual/图片流水线说明.md`
+- 访问统计与隐私口径 → `.ai-readme/repo-wiki/manual/埋点与统计.md`
 - 模块职责/协作边界 → `.ai-readme/repo-wiki/manual/边界定义.md`
 - 踩坑记录（改代码前必读）→ `.ai-readme/repo-wiki/manual/历史经验.md`
 
