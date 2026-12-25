@@ -6,6 +6,7 @@ import StripReader from '@/components/reader/StripReader.vue'
 import { readingTapZone } from '@/components/reader/stripMath'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReaderPrefs } from '@/composables/useReaderPrefs'
+import { passReadThreshold, useReadMarks } from '@/composables/useReadMarks'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import {
   getPartMeta,
@@ -35,6 +36,7 @@ const route = useRoute()
 const router = useRouter()
 const { direction, edition, dualSnap, setDirection, setEdition: storeEdition, setDualSnap } = useReaderPrefs()
 const progress = useReadingProgress()
+const marks = useReadMarks()
 
 const currentIndex = ref(0)
 const resumeIndex = ref(0)
@@ -344,12 +346,16 @@ async function resetFromRoute() {
     },
   ]
   const requested = Number(route.query.page)
+  const savedPage = marks.pageOf(wantedPart, Number(id.value))
   const pageIndex =
     Number.isInteger(requested) && requested >= 1
       ? Math.min(resolved.pages.length, requested) - 1
       : startAt.value === 'end'
         ? Math.max(0, resolved.pages.length - 1)
-        : 0
+        : // 没有显式页码时回到这一话上次停的地方，而不是又从第 1 页开始
+          savedPage
+          ? Math.min(resolved.pages.length, savedPage) - 1
+          : 0
   resumeIndex.value = pageIndex
   currentIndex.value = pageIndex
   warmToken += 1
@@ -553,6 +559,10 @@ watch(
       title,
       at: Date.now(),
     })
+    // 目录卡上的「已读」和「这一话停在第几页」都靠这里累积
+    const num = Number(chapterId)
+    marks.savePage(nextPart, num, page)
+    if (passReadThreshold(page, pageLocal.value.total)) marks.markRead(nextPart, num)
     const queryPage = String(route.query.page ?? '')
     if (id.value === chapterId && queryPage === String(page)) return
     router.replace({

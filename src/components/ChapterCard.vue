@@ -11,6 +11,8 @@ const props = defineProps<{
   current?: boolean
   /** 这一话已有小说文稿 */
   novel?: boolean
+  /** 这一话已经读过（翻到 80% 以上） */
+  read?: boolean
 }>()
 
 /**
@@ -53,7 +55,7 @@ onUnmounted(() => {
 <template>
   <RouterLink
     class="chapter-card card"
-    :class="{ current }"
+    :class="{ current, 'is-read': read && !current }"
     :to="to"
     :aria-current="current ? 'page' : undefined"
   >
@@ -71,6 +73,7 @@ onUnmounted(() => {
     <div class="title">
       <span class="num">
         第{{ num }}话
+        <span v-if="read" class="read-badge" title="这一话已经读过">已读</span>
         <span v-if="novel" class="doc-badge" title="这一话已有小说文稿">文</span>
         <span v-if="current" class="badge">在读</span>
       </span>
@@ -167,6 +170,21 @@ img {
   background: rgba(176, 61, 110, 0.12);
   color: var(--color-accent-ink);
   font-size: 11px;
+}
+
+.read-badge {
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  color: var(--color-muted);
+  font-size: 10px;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+
+/* 读过的卡把缩略图压一点亮度，扫一眼就能分出读过的和没读的 */
+.chapter-card.is-read .frame img {
+  opacity: 0.86;
 }
 
 .doc-badge {

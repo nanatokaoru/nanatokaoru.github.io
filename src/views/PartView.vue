@@ -7,6 +7,7 @@ import ChapterCard from '@/components/ChapterCard.vue'
 import MissingNotice from '@/components/MissingNotice.vue'
 import VolumeIntro from '@/components/VolumeIntro.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
+import { useReadMarks } from '@/composables/useReadMarks'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { useNovelProgress } from '@/composables/useNovelProgress'
 import { getPartMeta, isPartId, listChapterGroups } from '@/data/catalog'
@@ -25,6 +26,13 @@ useDocumentTitle(computed(() => meta.value?.label ?? null))
 const { forPart } = useReadingProgress()
 const resume = computed(() => (meta.value ? forPart(meta.value.id) : null))
 const novelSpots = useNovelProgress()
+const marks = useReadMarks()
+/** 整篇的已读话号集合，卡片徽标和卷标题计数都读它 */
+const readSet = computed(() => (meta.value ? marks.readSet(meta.value.id) : new Set<number>()))
+function volumeReadCount(group: { chapters: { num: number }[] }): number {
+  const set = readSet.value
+  return group.chapters.reduce((n, chapter) => n + (set.has(chapter.num) ? 1 : 0), 0)
+}
 const novelResume = computed(() => (meta.value ? novelSpots.forPart(meta.value.id) : null))
 const resumeNum = computed(() => {
   const n = Number(resume.value?.id)
@@ -392,6 +400,9 @@ const galleries = computed(() => {
           :subtitle="volumeSubtitle(group.volume)"
         />
         <h3 v-else class="volume-title">{{ group.volume }}</h3>
+        <p v-if="volumeReadCount(group)" class="volume-read muted">
+          已读 {{ volumeReadCount(group) }}/{{ group.chapters.length }}
+        </p>
         <div class="chapter-grid">
           <div
             v-for="chapter in group.chapters"
@@ -405,6 +416,7 @@ const galleries = computed(() => {
               :left-image-url="chapter.leftImageUrl"
               :current="resumeNum === chapter.num"
               :novel="hasNovel(meta.id, chapter.num)"
+              :read="readSet.has(chapter.num)"
               :to="{
                 name: 'read',
                 query: { part: meta.id, source: 'chapter', id: String(chapter.num) },
@@ -728,6 +740,13 @@ h1 {
   font-size: 16px;
   margin: 0 0 12px;
   color: var(--color-muted);
+}
+
+.volume-read {
+  margin: -6px 0 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 .chapter-grid {
