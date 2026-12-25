@@ -1,5 +1,6 @@
 import map from '@/data/image-thumbs.json'
 import galleryMap from '@/data/gallery-thumbs.json'
+import { imageUrl } from '@/data/imageBase'
 
 /**
  * 列表里的漫画页、封面、画廊缩略图只显示 160–200px 宽，
@@ -16,13 +17,14 @@ const GALLERY = galleryMap as Record<string, string>
 
 export function thumb(url: string | undefined): string {
   if (!url) return ''
-  return THUMBS[url] ?? url
+  // 映射表里是 /thumbs/...，没有缩略图时回落到整页原图，那就得走 imageBase 的基址
+  return imageUrl(THUMBS[url] ?? url)
 }
 
 /** 大图位用 720px 版；没有对应缩略图（比如单话扫描页）时回落到小图或原图 */
 export function galleryThumb(url: string | undefined): string {
   if (!url) return ''
-  return GALLERY[url] ?? THUMBS[url] ?? url
+  return imageUrl(GALLERY[url] ?? THUMBS[url] ?? url)
 }
 
 /** 首页主图（Vol.1 封面）单独出一张 828 宽的版本，避免 477KB 原图当 LCP */

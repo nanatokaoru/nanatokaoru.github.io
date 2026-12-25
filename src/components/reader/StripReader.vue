@@ -2,6 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref, shallowReactive, watch } from 'vue'
 import { api as viewerApi } from 'v-viewer'
 import { pageAspect } from '@/data/catalog'
+import { imageUrl } from '@/data/imageBase'
 import { advanceIndex, snapIndex } from './stripMath'
 import { describePagesChange } from './pagesChange'
 
@@ -47,6 +48,63 @@ const loadedPages = shallowReactive(new Set<string>())
  */
 const NEAR_RADIUS = 2
 const nearSlots = shallowReactive(new Set<number>())
+/**
+ * 垫底图（LQIP，单张一两 KB）铺得比 `nearSlots` 更远。
+ *
+ * 大屏上一屏能看到三页，翻页后新露出来的那张要下几十上百 KB，从按下翻页
+ * 到解码完成这段时间里，格子背景是接近纯黑的 #120e10 —— 看上去就像"黑屏加载"。
+ * 把模糊的小图提前铺到 ±4，滑进来时至少已经是这一页的轮廓。
+ */
+const THUMB_RADIUS = 4
+const thumbSlots = shallowReactive(new Set<number>())
+/**
+ * 再往外几页只预热字节、不建节点：翻到那儿时图已经在 HTTP 缓存里，
+ * 插进 DOM 就能直接解码，用户感知不到等待。带流量保护的弱网/省流量模式跳过。
+ */
+const WARM_AHEAD = 4
+const warmedPages = new Set<string>()
+
+function canWarmAhead() {
+  const conn = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string }
+  }).connection
+  if (!conn) return true
+  if (conn.saveData) return false
+  return conn.effectiveType !== 'slow-2g' && conn.effectiveType !== '2g'
+}
+
+function warmPage(slot: number) {
+  const page = props.pages[slot]
+  if (page === undefined) return
+  const src = renderSrc(page)
+  if (!src || warmedPages.has(src)) return
+  warmedPages.add(src)
+  const img = new Image()
+  img.decoding = 'async'
+  img.src = src
+}
+
+/** 沿翻页方向多预热几页，反方向只留两页（回翻很快，也基本都还在缓存里） */
+function warmAround(center: number, dir: 1 | -1) {
+  if (!canWarmAhead()) return
+  const last = props.pages.length - 1
+  for (let step = 1; step <= WARM_AHEAD; step += 1) {
+    const ahead = center + dir * step
+    if (ahead >= 0 && ahead <= last) warmPage(ahead)
+  }
+  for (let step = 1; step <= 2; step += 1) {
+    const back = center - dir * step
+    if (back >= 0 && back <= last) warmPage(back)
+  }
+}
+
+function touchThumbWindow(center: number) {
+  const last = props.pages.length - 1
+  if (last < 0) return
+  const from = Math.max(0, center - THUMB_RADIUS)
+  const to = Math.min(last, center + THUMB_RADIUS)
+  for (let i = from; i <= to; i += 1) thumbSlots.add(i)
+}
 
 function touchWindow(center: number) {
   const last = props.pages.length - 1
@@ -68,6 +126,14 @@ let switchTimer: ReturnType<typeof setTimeout> | null = null
 
 function shownSrc(page: string) {
   return props.displaySrc[page] || page
+}
+
+/**
+ * 真正写进 `<img src>` 的地址。shownSrc 保持目录里的 `/image/...` 原样，
+ * 垫底图（/thumbs/lqip/**）和宽高比表都按它查，只有出网时才套基址。
+ */
+function renderSrc(page: string) {
+  return imageUrl(shownSrc(page))
 }
 
 function slotStyle(slot: number) {
@@ -183,7 +249,8 @@ function onShownLoad(slot: number, event: Event) {
   const img = event.target as HTMLImageElement
   const src = shownSrc(props.pages[slot] ?? '')
   // A load for the previous edition can arrive after the src has already moved on.
-  if (img.getAttribute('src') !== src) return
+  // 注意比的是真正写进属性里的地址（带图片基址），不是目录里的 /image 路径。
+  if (img.getAttribute('src') !== imageUrl(src)) return
   loadedPages.add(src)
   const anchor = switchAnchor
   const gen = switchGen
@@ -395,8 +462,12 @@ function scrollToLogicalIndex(logical: number, behavior: ScrollBehavior = 'auto'
 
 function emitIndex(next: number) {
   const clamped = Math.max(0, Math.min(Math.max(props.pages.length - 1, 0), next))
+  const dir: 1 | -1 = clamped >= index.value ? 1 : -1
+  const moved = clamped !== index.value
   index.value = clamped
   touchWindow(clamped)
+  touchThumbWindow(clamped)
+  if (moved) warmAround(clamped, dir)
   emit('index-change', clamped)
 }
 
@@ -537,7 +608,7 @@ function markMissing(src: string) {
 
 function onDblClick(logical: number) {
   viewerApi({
-    images: props.pages.map((page) => shownSrc(page)),
+    images: props.pages.map((page) => renderSrc(page)),
     options: { initialViewIndex: logical, navbar: false, title: false },
   })
 }
@@ -569,6 +640,9 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
     // 只把当前页附近几页的图放出来。整话预取（原来这两行）会把四十多张
     // 大图一次拉完，而屏幕上只看得到一两页。
     touchWindow(openAt)
+    touchThumbWindow(openAt)
+    // 进来先按"往后读"预热几页，接下来几翻不该再看到控件的骨架
+    warmAround(openAt, 1)
     return
   }
 
@@ -592,6 +666,7 @@ async function prepareStrip(kind: 'replace' | 'append' | 'prepend') {
     el.scrollLeft = prevLeft
   }
   touchWindow(index.value)
+  touchThumbWindow(index.value)
 }
 
 watch(
@@ -702,7 +777,7 @@ defineExpose({ nudge, slide, place, index, isScrolling })
         <p v-if="missingPages.includes(shownSrc(page))" class="missing-note">这一页没有找到</p>
         <template v-else>
           <div
-            v-if="backdrop(page) && nearSlots.has(i)"
+            v-if="backdrop(page) && thumbSlots.has(i)"
             class="slot-thumb"
             :class="{ 'is-done': !isLoading(page) }"
             :style="{ backgroundImage: `url('${backdrop(page)}')` }"
@@ -710,7 +785,7 @@ defineExpose({ nudge, slide, place, index, isScrolling })
           />
           <img
             v-if="nearSlots.has(i)"
-            :src="shownSrc(page)"
+            :src="renderSrc(page)"
             :alt="`page-${i + 1}`"
             draggable="false"
             decoding="async"

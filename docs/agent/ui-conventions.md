@@ -81,6 +81,12 @@ box-shadow: none;
 - 会挡正文／立绘的路由（`read`、`world-article`、`world`）必须写进 `src/live2d/config.ts` 的 `hiddenRoutes`。世界观页 1060px 内容列在中宽屏上只剩约 180px 右侧留白，300px 宽的看板娘一定会压住第 5 张角色卡。
 - 移动端滚动时渐隐到 0.28，停 700ms 恢复；`pointer-events` 只在形象本体上开启。
 
-## 7. 自查
+## 7. 阅读器（`StripReader.vue`）
+
+- **三段半径，别只留一段**：`NEAR_RADIUS = 2` 决定哪些格子挂 `<img>`（真正下大图）；`THUMB_RADIUS = 4` 决定哪些格子铺 LQIP 垫底图；`WARM_AHEAD = 4` 只按方向预热字节（`new Image()`，不进 DOM）。格子底色是 `#120e10`，垫底图铺得不够远就会在翻页一瞬间看到「黑屏加载」。弱网 / 省流量（`navigator.connection.saveData`、`2g`）跳过字节预热。
+- LQIP 路径由 `backdrop()` 从 `/image/a/b/6.jpg` 推导 `/thumbs/lqip/a/b/6.webp`，与 `scripts/make_lqip.py` 一一对应；不在 `/image/` 下的地址不垫底。
+- 出网地址一律走 `renderSrc()`（`imageUrl()` 套 `VITE_IMAGE_BASE`），`shownSrc()` 保留目录里的 `/image/...` 原样给垫底图和宽高比表查；`onShownLoad` 比对 `src` 属性时要比 `imageUrl(src)`，否则配了图片基址后每张图都会被当成「过期的 load」丢掉。
+
+## 8. 自查
 
 改完在 1440 / 390 两个宽度各看一次：行是否等高、图是否贴边、文字是否被右下看板娘压住、横向是否溢出。
