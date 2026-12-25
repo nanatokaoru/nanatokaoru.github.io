@@ -53,21 +53,20 @@ const { ready, settle } = useImagesReady(() => [props.coverUrl])
   transform: scale(1.03);
 }
 
+/* 同 ChapterCard：比例框用 padding 撑，iOS 上 flex 容器里的 aspect-ratio 会失效 */
 .cover-frame {
-  aspect-ratio: 3 / 4.2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  height: 0;
+  padding-bottom: 140%; /* 3 : 4.2 */
   background: var(--color-frame);
-  padding: 12px;
   overflow: hidden;
 }
 
 .cover {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
+  position: absolute;
+  inset: 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
   object-fit: contain;
   display: block;
 }

@@ -54,6 +54,8 @@ box-shadow: none;
 ## 3. 卡片网格（人物卡 / 文章卡 / 书目卡）
 
 - **行内等高**：网格默认 `stretch`，卡片 `height:100%`，文字块 `flex:1`。不要为了「紧凑」改成 `align-items:start`，那会让同一行卡片高低不齐。
+- **比例框不用 `aspect-ratio`**：缩略图框用 `height:0; padding-bottom:140%`（3 : 4.2）撑比例，图 `position:absolute; inset:8px; width/height:calc(100% - 16px); object-fit:contain`。iOS Safari 在「flex 容器 + 空内容」时会把 `aspect-ratio` 当没写，骨架期框塌掉、图片按原图比例撑高，整页卡片高低乱跳；`padding-bottom` 算出来的高度和图片有没有加载无关。参考 `ChapterCard.vue`、`PartCard.vue`。
+- 卡片在 flex 行容器（`.chapter-anchor`）里必须写 `width:100%`，否则比例框没有内容宽度，卡片会缩成内容宽。
 - **图片不贴边**：缩略图/立绘用 `top/left` 内缩 + `calc(100% - 2*inset)` + 圆角（桌面 12px / 移动 8px），不要 `inset:0` 满幅铺满。
 - **空占位**：没有素材时用与真图同尺寸、同圆角的字母块（`PortraitMonogram`，大写首字母 + 一道细线），档案字段缺失统一写 `BLANK`（「档案未写」）；不要用虚线框 + 「待补充」，看着像坏图。
 - 卡片悬停只做 `translateY(-2px)` + 阴影加深，不加缩放。

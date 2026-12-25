@@ -84,12 +84,15 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* .chapter-anchor 是 flex 行，卡片不写 width 会按内容收缩，比例框只剩几十像素宽 */
+  width: 100%;
   /*
    * 篇章页一次铺 160 多张卡（页面高 3 万多 px），屏幕外的卡没必要参与布局和绘制。
    * auto 关键字会在首次渲染后记住真实高度，估算值只在「还没渲染过的区域」生效。
    */
   content-visibility: auto;
-  contain-intrinsic-size: auto 300px;
+  /* 估算值要和真实卡高对上（390 下 318、1440 下 314），差得多滚动时会一顿一顿地跳 */
+  contain-intrinsic-size: auto 318px;
   transition:
     transform var(--motion-duration) var(--motion-ease),
     box-shadow var(--motion-duration) ease;
@@ -98,7 +101,7 @@ onUnmounted(() => {
 /* 宽屏一行放得下更多卡，单卡更矮，估算值跟着收 */
 @media (min-width: 720px) {
   .chapter-card {
-    contain-intrinsic-size: auto 268px;
+    contain-intrinsic-size: auto 320px;
   }
 }
 
@@ -121,21 +124,24 @@ onUnmounted(() => {
     0 10px 24px rgba(176, 61, 110, 0.18);
 }
 
+/*
+ * 比例框用 padding-bottom 撑，不用 aspect-ratio：iOS Safari 在「flex 容器 + 无内容」时
+ * 会把 aspect-ratio 当没写，骨架期框塌成一条、图片一到又各按原图比例撑高，
+ * 一屏卡片高低乱跳。padding 撑出来的高度和图片有没有加载完全无关。
+ */
 .frame {
-  aspect-ratio: 3 / 4.2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  height: 0;
+  padding-bottom: 140%; /* 3 : 4.2 */
   background: var(--color-frame);
-  padding: 8px;
   overflow: hidden;
 }
 
 img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
   object-fit: contain;
 }
 
