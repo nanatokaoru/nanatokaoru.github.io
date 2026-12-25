@@ -4,13 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import BackLink from '@/components/BackLink.vue'
 import { getPartMeta, isPartId } from '@/data/catalog'
 import {
-  PARTS,
   crossPartChapter,
   loadNovelParagraphs,
   novelCatalog,
   novelNeighbors,
   novelTotalChars,
-  prefetchNovelPart,
+  prefetchNovelChapter,
+  prefetchNovelNearby,
   type NovelChapterInfo,
 } from '@/data/novel'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
@@ -134,13 +134,14 @@ watch(
     if (token !== loadToken) return
     paragraphs.value = text
     loading.value = false
-    prefetchSiblings()
+    if (text.length) markRead(currentPart, currentNum)
+    prefetchAround(currentPart, currentNum)
   },
   { immediate: true },
 )
 
 /** 记下阅读进度，篇章页可以「继续读」 */
-const { save: saveProgress } = useNovelProgress()
+const { save: saveProgress, markRead, readNumbers } = useNovelProgress()
 watch(
   chapter,
   (value) => {
@@ -150,29 +151,13 @@ watch(
   { immediate: true },
 )
 
-/** 正文到位后空闲时预取另外两篇，跨篇换章不用再等整块下载 */
-let siblingPrefetched = false
-function prefetchSiblings() {
-  if (siblingPrefetched) return
-  siblingPrefetched = true
-  const run = () => {
-    for (const id of PARTS) {
-      if (id !== part.value) void prefetchNovelPart(id)
-    }
-  }
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run, { timeout: 4000 })
-  } else {
-    window.setTimeout(run, 2500)
-  }
-}
-
-/** 悬停顶栏「小说文稿」= 想去索引页，把三篇都备好 */
-let allPrefetched = false
-function prefetchAll() {
-  if (allPrefetched) return
-  allPrefetched = true
-  for (const id of PARTS) void prefetchNovelPart(id)
+/** 前后各两话排队取好；本话在篇首/篇尾时把跨篇接力的那一话也取上 */
+function prefetchAround(currentPart: PartId, currentNum: number) {
+  prefetchNovelNearby(currentPart, currentNum, 2)
+  const next = crossNext.value
+  if (next) prefetchNovelChapter(next.part, next.chapter.num)
+  const prev = crossPrev.value
+  if (prev) prefetchNovelChapter(prev.part, prev.chapter.num)
 }
 
 /** 搜索：话号包含或标题包含，均忽略大小写 */
@@ -198,6 +183,14 @@ const volumes = computed(() => {
 /** 卷折叠：默认只展开当前卷；搜索时全部展开，否则搜到别的卷也看不见 */
 const openVolumes = ref<Set<number>>(new Set())
 const currentVolume = computed(() => chapter.value?.volume ?? null)
+
+/** 读过的话号：目录里打点、卷头显示「已读 x/y」 */
+const readSet = computed(() => new Set(part.value ? readNumbers(part.value) : []))
+function readCountOf(items: readonly NovelChapterInfo[]): number {
+  let count = 0
+  for (const item of items) if (readSet.value.has(item.num)) count += 1
+  return count
+}
 
 function isVolumeOpen(volume: number): boolean {
   if (tocQuery.value.trim()) return true
@@ -543,7 +536,11 @@ function novelLink(n: number) {
               >
                 <span class="toc-vol-caret" :class="{ open: isVolumeOpen(group.volume) }" />
                 <span class="toc-vol-name">第 {{ group.volume }} 卷</span>
-                <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+                <span class="toc-vol-meta">
+                  {{ group.items.length }} 话<template v-if="readCountOf(group.items)">
+                    · 已读 {{ readCountOf(group.items) }}</template
+                  >
+                </span>
               </button>
             </h2>
             <Transition
@@ -565,6 +562,12 @@ function novelLink(n: number) {
                   >
                     <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
                     <span class="toc-name">{{ item.title }}</span>
+                    <span
+                      v-if="readSet.has(item.num)"
+                      class="toc-read"
+                      role="img"
+                      aria-label="已读过"
+                    />
                   </RouterLink>
                 </div>
               </div>
@@ -631,14 +634,7 @@ function novelLink(n: number) {
 
       <footer class="sheet-foot">
         <RouterLink class="act" :to="mangaLink">对照漫画这一话</RouterLink>
-        <RouterLink
-          class="foot-link"
-          :to="{ name: 'novel-index' }"
-          @mouseenter="prefetchAll"
-          @focus="prefetchAll"
-        >
-          全部卷索引 →
-        </RouterLink>
+        <RouterLink class="foot-link" :to="{ name: 'novel-index' }">全部卷索引 →</RouterLink>
         <span class="hint">文稿为本站根据原作逐话重写的叙述文本，非官方译本。</span>
       </footer>
 
@@ -1199,6 +1195,22 @@ function novelLink(n: number) {
   line-height: 1.8;
   color: var(--color-muted);
   opacity: 0.8;
+}
+
+/* 读过的话：条目右端一个小圆点，不抢标题的宽度 */
+.toc-read {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0.5;
+}
+
+.toc-item.current .toc-read {
+  opacity: 0.95;
 }
 
 .toc-name {

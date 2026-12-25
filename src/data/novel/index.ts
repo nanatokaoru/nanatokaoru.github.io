@@ -23,12 +23,26 @@ export interface NovelChapterInfo {
 
 export const PARTS: readonly PartId[] = ['main', 'summer', 'school']
 
-type PartRaw = Record<string, string>
+/**
+ * 正文按**话**拆块：`import.meta.glob` 不加 eager，一话一个 chunk，
+ * 读第 9 话只下第 9 话（约 1.4KB gzip），不再把整篇 160 话一起拖下来。
+ */
+const SOURCES = import.meta.glob('./chapters/*.md', {
+  query: '?raw',
+  import: 'default',
+}) as Record<string, () => Promise<string>>
 
-const LOADERS: Record<PartId, () => Promise<{ default: PartRaw }>> = {
-  main: () => import('./parts/main'),
-  summer: () => import('./parts/summer'),
-  school: () => import('./parts/school'),
+const LOADERS: Record<PartId, Map<number, () => Promise<string>>> = {
+  main: new Map(),
+  summer: new Map(),
+  school: new Map(),
+}
+
+for (const [path, load] of Object.entries(SOURCES)) {
+  const matched = path.match(/\/([a-z]+)-(\d+)\.md$/)
+  if (!matched) continue
+  const part = matched[1] as PartId
+  LOADERS[part]?.set(Number(matched[2]), load)
 }
 
 /** 清单：标题、卷号、字数，同步可用 */
@@ -47,29 +61,32 @@ const NUM_SETS: Readonly<Record<PartId, ReadonlySet<number>>> = {
   school: new Set(grouped.school.map((item) => item.num)),
 }
 
-/** 正文缓存：篇章 → 话号 → 段落 */
-const PARAGRAPHS = new Map<PartId, Map<number, string[]>>()
-const PENDING = new Map<PartId, Promise<Map<number, string[]>>>()
+/** 正文缓存：`篇章-话号` → 段落 */
+const CACHE = new Map<string, readonly string[]>()
+const PENDING = new Map<string, Promise<readonly string[]>>()
 
-function loadPartParagraphs(part: PartId): Promise<Map<number, string[]>> {
-  const ready = PARAGRAPHS.get(part)
+function loadChapterParagraphs(part: PartId, num: number): Promise<readonly string[]> {
+  const key = `${part}-${num}`
+  const ready = CACHE.get(key)
   if (ready) return Promise.resolve(ready)
-  const pending = PENDING.get(part)
+  const pending = PENDING.get(key)
   if (pending) return pending
 
-  const task = LOADERS[part]().then(({ default: raw }) => {
-    const map = new Map<number, string[]>()
-    for (const [path, text] of Object.entries(raw)) {
-      const matched = path.match(/-(\d+)\.md$/)
-      if (!matched) continue
-      map.set(Number(matched[1]), parseChapterSource(text).paragraphs)
-    }
-    PARAGRAPHS.set(part, map)
-    PENDING.delete(part)
-    return map
-  })
+  const loader = LOADERS[part]?.get(num)
+  if (!loader) return Promise.resolve([])
 
-  PENDING.set(part, task)
+  const task = loader()
+    .then((raw) => {
+      const text = parseChapterSource(raw).paragraphs
+      CACHE.set(key, text)
+      return text
+    })
+    .catch((): readonly string[] => [])
+    .finally(() => {
+      PENDING.delete(key)
+    })
+
+  PENDING.set(key, task)
   return task
 }
 
@@ -90,14 +107,27 @@ export function partHasNovel(part: PartId): boolean {
 }
 
 /** 某一话的正文段落；没收录返回空数组 */
-export async function loadNovelParagraphs(part: PartId, num: number): Promise<string[]> {
-  const map = await loadPartParagraphs(part)
-  return map.get(num) ?? []
+export function loadNovelParagraphs(part: PartId, num: number): Promise<readonly string[]> {
+  return loadChapterParagraphs(part, num)
 }
 
-/** 空闲时预取整个篇章，跨篇换章不用等整块下载 */
-export function prefetchNovelPart(part: PartId): Promise<unknown> {
-  return loadPartParagraphs(part).catch(() => undefined)
+/** 预取指定的一话（跨篇接力用） */
+export function prefetchNovelChapter(part: PartId, num: number): void {
+  void loadChapterParagraphs(part, num).catch(() => undefined)
+}
+
+/**
+ * 预取当前话前后各 `radius` 话：点「上一话 / 下一话」之前正文已经在路上。
+ * 只碰目录里真实存在的相邻话，不会跨篇乱拉。
+ */
+export function prefetchNovelNearby(part: PartId, num: number, radius = 2): void {
+  const catalog = novelCatalog(part)
+  const idx = catalog.findIndex((item) => item.num === num)
+  if (idx < 0) return
+  for (let i = idx - radius; i <= idx + radius; i += 1) {
+    if (i === idx || i < 0 || i >= catalog.length) continue
+    prefetchNovelChapter(part, catalog[i].num)
+  }
 }
 
 export function novelNeighbors(catalog: readonly NovelChapterInfo[], num: number) {
