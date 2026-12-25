@@ -36,3 +36,6 @@ playwright-report/
 .superpowers/
 
 .worktrees/
+
+# CodeGraph 本地索引（SQLite + daemon 日志，不进库）
+.codegraph/
