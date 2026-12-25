@@ -2,9 +2,10 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackLink from '@/components/BackLink.vue'
-import { isPartId } from '@/data/catalog'
+import { getPartMeta, isPartId } from '@/data/catalog'
 import {
   PARTS,
+  crossPartChapter,
   loadNovelParagraphs,
   novelCatalog,
   novelNeighbors,
@@ -15,6 +16,7 @@ import {
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useNovelProgress } from '@/composables/useNovelProgress'
 import { MEASURE_PX, TEXT_SIZE_PX, useReaderPrefs } from '@/composables/useReaderPrefs'
+import type { PartId } from '@/types/comic'
 
 const route = useRoute()
 const router = useRouter()
@@ -76,6 +78,27 @@ const neighbors = computed(() => novelNeighbors(catalog.value, num.value))
 const totalChars = computed(() => (part.value ? novelTotalChars(part.value) : 0))
 const chapter = computed(() => catalog.value.find((item) => item.num === num.value) ?? null)
 const tocCount = computed(() => catalog.value.length)
+
+/**
+ * 篇章交界处接着读：读到本篇最后一话，底部给夏日篇第一话，
+ * 而不是留一个空格子让人回目录；整条线走完才是真的读完。
+ */
+const crossPrev = computed(() =>
+  !neighbors.value.prev && part.value ? crossPartChapter(part.value, -1) : null,
+)
+const crossNext = computed(() =>
+  !neighbors.value.next && part.value ? crossPartChapter(part.value, 1) : null,
+)
+const seriesEnd = computed(() => !neighbors.value.next && !crossNext.value)
+const partLabel = computed(() => (part.value ? getPartMeta(part.value).label : ''))
+
+function crossLabel(target: { part: PartId; chapter: NovelChapterInfo }) {
+  return `${getPartMeta(target.part).label} 第 ${target.chapter.num} 话`
+}
+
+function crossLink(target: { part: PartId; chapter: NovelChapterInfo }) {
+  return { name: 'novel' as const, params: { part: target.part, id: String(target.chapter.num) } }
+}
 
 /** 正文按篇章懒加载：进入本篇才拉本篇，换话时作废旧请求 */
 const paragraphs = ref<readonly string[]>([])
@@ -290,10 +313,15 @@ watch(loading, () => {
 
 function goNeighbor(direction: 'prev' | 'next') {
   const target = direction === 'prev' ? neighbors.value.prev : neighbors.value.next
-  if (!target) return
+  const cross = direction === 'prev' ? crossPrev.value : crossNext.value
   tocOpen.value = false
   prefsOpen.value = false
-  void router.push(novelLink(target.num))
+  if (target) {
+    void router.push(novelLink(target.num))
+    return
+  }
+  // 本话是篇章的头/尾，直接接到相邻篇章的那一头
+  if (cross) void router.push(crossLink(cross))
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -593,16 +621,35 @@ function novelLink(n: number) {
           <span class="pager-label">上一话</span>
           <span class="pager-name">{{ neighbors.prev.title }}</span>
         </RouterLink>
+        <RouterLink
+          v-else-if="crossPrev"
+          class="pager-link prev is-cross"
+          :to="crossLink(crossPrev)"
+        >
+          <span class="pager-label">上一篇 · {{ crossLabel(crossPrev) }}</span>
+          <span class="pager-name">{{ crossPrev.chapter.title }}</span>
+        </RouterLink>
         <span v-else class="pager-link is-empty" aria-hidden="true" />
 
         <RouterLink v-if="neighbors.next" class="pager-link next" :to="novelLink(neighbors.next.num)">
           <span class="pager-label">下一话</span>
           <span class="pager-name">{{ neighbors.next.title }}</span>
         </RouterLink>
+        <RouterLink
+          v-else-if="crossNext"
+          class="pager-link next is-cross"
+          :to="crossLink(crossNext)"
+        >
+          <span class="pager-label">{{ partLabel }}读完，接着看 {{ crossLabel(crossNext) }}</span>
+          <span class="pager-name">{{ crossNext.chapter.title }}</span>
+        </RouterLink>
         <span v-else class="pager-link is-empty" aria-hidden="true" />
       </nav>
 
-      <p v-if="totalChars" class="footnote">本站已收录 {{ catalog.length }} 话文稿，共约 {{ totalChars }} 字。</p>
+      <p v-if="totalChars" class="footnote">
+        本站已收录 {{ catalog.length }} 话文稿，共约 {{ totalChars }} 字。
+      </p>
+      <p v-if="seriesEnd" class="footnote is-end">你已经读到系列的最后一话，谢谢一路读到这里。</p>
     </main>
 
     <main v-else class="sheet empty">
@@ -1267,6 +1314,29 @@ function novelLink(n: number) {
   box-shadow: inset 0 0 0 1px var(--color-frame);
 }
 
+/* 篇章交界：这一格是「换篇接着读」，用主色标出来，和普通上下话区分开 */
+.pager-link.is-cross {
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+  box-shadow:
+    var(--shadow-card),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+.pager-link.is-cross .pager-label {
+  color: var(--color-accent-ink);
+  letter-spacing: 0.04em;
+}
+
+/* 深色底下 7% 的掺色几乎看不出来，单独抬到 16% 才读得出「这是换篇」 */
+@media (prefers-color-scheme: dark) {
+  .pager-link.is-cross {
+    background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+    box-shadow:
+      var(--shadow-card),
+      inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+}
+
 .pager-label {
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -1283,6 +1353,11 @@ function novelLink(n: number) {
   font-size: 11.5px;
   color: var(--color-muted);
   text-align: center;
+}
+
+.footnote.is-end {
+  margin-top: 8px;
+  color: var(--color-accent-ink);
 }
 
 .empty {
@@ -1331,6 +1406,11 @@ function novelLink(n: number) {
 
   .pager {
     grid-template-columns: 1fr;
+  }
+
+  /* 单列时空格子只会多出一个空框，直接收掉 */
+  .pager-link.is-empty {
+    display: none;
   }
 
   .pager-link.next {

@@ -111,3 +111,26 @@ export function novelNeighbors(catalog: readonly NovelChapterInfo[], num: number
 export function novelTotalChars(part: PartId): number {
   return novelCatalog(part).reduce((sum, item) => sum + item.chars, 0)
 }
+
+/** 按本篇 → 夏日篇 → 高校篇 的顺序，找紧邻且确实收录了文稿的篇章 */
+export function neighborNovelPart(part: PartId, delta: -1 | 1): PartId | null {
+  const idx = PARTS.indexOf(part)
+  if (idx < 0) return null
+  for (let i = idx + delta; i >= 0 && i < PARTS.length; i += delta) {
+    if (partHasNovel(PARTS[i])) return PARTS[i]
+  }
+  return null
+}
+
+/**
+ * 篇章交界处的接力目标：读到本篇最后一话时给出夏日篇第一话，
+ * 反之在第一话往回退给出上一篇的最后一话。整条线走完返回 null。
+ */
+export function crossPartChapter(part: PartId, delta: -1 | 1) {
+  const target = neighborNovelPart(part, delta)
+  if (!target) return null
+  const list = novelCatalog(target)
+  if (!list.length) return null
+  const chapter = delta === 1 ? list[0] : list[list.length - 1]
+  return { part: target, chapter }
+}
