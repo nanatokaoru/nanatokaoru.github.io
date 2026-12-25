@@ -46,6 +46,7 @@ jobs:
         with:
           path: |
             public/image
+            public/thumbs/lqip
             src/data
           key: pages-images-${{ hashFiles('public/image/**', 'src/data/**', 'scripts/shrink_for_pages.py') }}
       - name: Shrink images for the Pages size limit
@@ -53,6 +54,12 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check --break-system-packages 'pillow>=10,<12'
           python3 scripts/shrink_for_pages.py
+      # 阅读器的垫底图（32px WebP）跟原图一一对应，改名规则是路径镜像；
+      # 新加的话、新的图在这里补齐，已有的直接跳过。
+      - name: Refresh low-quality page placeholders
+        run: python3 scripts/make_lqip.py
+      - name: Generate sitemap
+        run: node scripts/make_sitemap.mjs
       - name: Build
         run: npm run build
       - name: Add SPA fallback

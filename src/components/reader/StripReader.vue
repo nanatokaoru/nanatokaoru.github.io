@@ -75,6 +75,21 @@ function isLoading(page: string) {
   return !loadedPages.has(src) && !missingPages.value.includes(src)
 }
 
+/**
+ * 大图到之前垫一张 32px 的极低清图当背景：原来那一格是近黑的底色，
+ * 翻开一话、快速翻页时会闪一下黑。
+ *
+ * 路径是镜像的（`/image/a/b/6.jpg` → `/thumbs/lqip/a/b/6.webp`，
+ * 由 `scripts/make_lqip.py` 生成），所以这里不需要映射表；
+ * 不在 /image/ 下的地址（比如外部链接）就不垫，退回原来的骨架屏。
+ */
+function backdrop(page: string) {
+  const src = shownSrc(page)
+  if (!src.startsWith('/image/')) return ''
+  const rel = src.slice('/image/'.length).replace(/\.(jpe?g|png|webp)$/i, '.webp')
+  return `/thumbs/lqip/${rel}`
+}
+
 const TAP_SLOP = 12
 const TAP_DELAY_MS = 320
 let dragStartX = 0
@@ -671,16 +686,24 @@ defineExpose({ nudge, slide, place, index, isScrolling })
         :style="slotStyle(i)"
       >
         <p v-if="missingPages.includes(shownSrc(page))" class="missing-note">这一页没有找到</p>
-        <img
-          v-else
-          :src="shownSrc(page)"
-          :alt="`page-${i + 1}`"
-          draggable="false"
-          decoding="async"
-          @load="onShownLoad(i, $event)"
-          @error="markMissing(shownSrc(page))"
-          @dblclick="onDblClick(i)"
-        />
+        <template v-else>
+          <div
+            v-if="backdrop(page)"
+            class="slot-thumb"
+            :class="{ 'is-done': !isLoading(page) }"
+            :style="{ backgroundImage: `url('${backdrop(page)}')` }"
+            aria-hidden="true"
+          />
+          <img
+            :src="shownSrc(page)"
+            :alt="`page-${i + 1}`"
+            draggable="false"
+            decoding="async"
+            @load="onShownLoad(i, $event)"
+            @error="markMissing(shownSrc(page))"
+            @dblclick="onDblClick(i)"
+          />
+        </template>
       </div>
     </div>
   </div>
@@ -782,6 +805,22 @@ defineExpose({ nudge, slide, place, index, isScrolling })
   color: #fff7f9;
   font-size: 16px;
   text-align: center;
+}
+
+/* 大图到之前垫的 360px 缩略图：位置、尺寸与大图一致，真图加载完就淡出 */
+.slot-thumb {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0.92;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+
+.slot-thumb.is-done {
+  opacity: 0;
 }
 
 .slot img {
