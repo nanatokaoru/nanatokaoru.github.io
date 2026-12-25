@@ -61,7 +61,7 @@ export let WORLD_CHARACTERS = cast.characters as WorldCharacter[]
 
 export let WORLD_PLACES = cast.places as WorldPlace[]
 
-/** 示意地图，例如 /world-map.jpg。 */
+/** 示意地图，例如 /world-map.webp。 */
 export let WORLD_MAP = cast.map as string
 
 const DEFAULT_GROUPS = ['学生', '家人', '其他']

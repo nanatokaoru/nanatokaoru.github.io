@@ -37,6 +37,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # 单测是唯一能拦住内容错漏的自动关卡：catalog.spec 校验话号连续、分卷一致、
+      # 图册张数，这正是「加一卷」最容易漏的地方。8 秒，跑在压图之前，失败即停。
+      - name: Unit tests
+        run: npx vitest run
       # 列表缩略图（thumbs/i、thumbs/g）是入库产物，CI 不生成。新加一话时若漏补，
       # thumb() 会静默回落到整页扫描图——篇章页变慢且没有任何报错。这里只比对映射与
       # 文件是否齐全，缺了在日志里点名，不拦部署（内容改动不该卡在 CI 上）。

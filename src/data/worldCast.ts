@@ -282,7 +282,7 @@ function placesOf(value: unknown): WorldPlace[] {
 }
 
 function mapOf(value: unknown): string {
-  if (value == null || value === '') return '/world-map.jpg'
+  if (value == null || value === '') return '/world-map.webp'
   const map = text(value, '地图', 40)
   if (map !== '/world-map.png' && map !== '/world-map.jpg' && map !== '/world-map.webp') {
     throw new Error('地图路径无效')

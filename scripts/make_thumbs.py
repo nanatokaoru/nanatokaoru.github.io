@@ -20,6 +20,7 @@ shrink_for_pages.py 会把 src/data 里的图片路径改写成 .webp，那时�
 用法：
     python scripts/make_thumbs.py           # 补齐缺失的缩略图与映射
     python scripts/make_thumbs.py --check   # 只比对，不写文件（存量应 0 新增）
+    python scripts/make_thumbs.py --hero    # 强制按 Vol.1 封面重出首页主图 hero.webp
 """
 
 from __future__ import annotations
@@ -36,10 +37,14 @@ I_DIR = ROOT / "public" / "thumbs" / "i"
 G_DIR = ROOT / "public" / "thumbs" / "g"
 IMAGE_MAP = DATA_ROOT / "image-thumbs.json"
 GALLERY_MAP = DATA_ROOT / "gallery-thumbs.json"
+HERO = ROOT / "public" / "thumbs" / "hero.webp"
 
 SMALL_EDGE = 360
 LARGE_EDGE = 720
+HERO_WIDTH = 828
 QUALITY = 55
+# 首页主图是 LCP 大图，压太狠会糊；72 比旧版（约 q78、87KB）小 15KB 且看不出差别
+HERO_QUALITY = 72
 PARTS = (1, 2, 3)
 SOURCE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
@@ -125,6 +130,31 @@ def make_one(src: Path, dst: Path, edge: int) -> bool:
     return True
 
 
+def make_hero(force: bool = False) -> bool:
+    """首页主图：Vol.1 封面按宽 828 出一张（`--hero` 强制重出）。"""
+    if HERO.exists() and not force:
+        return False
+    covers, _, _ = gallery_lists()
+    if not covers:
+        return False
+    src = source_of(covers[0])
+    if src is None:
+        return False
+    from PIL import Image
+
+    HERO.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(src) as image:
+        image = image.convert("RGB")
+        if image.width != HERO_WIDTH:
+            scale = HERO_WIDTH / image.width
+            image = image.resize(
+                (HERO_WIDTH, max(1, round(image.height * scale))),
+                Image.LANCZOS,
+            )
+        image.save(HERO, "WEBP", quality=HERO_QUALITY, method=4)
+    return True
+
+
 def write_map(path: Path, mapping: dict[str, str]) -> bool:
     """保持入库文件的单行紧凑风格与原有键序（新键追加在末尾）。
 
@@ -173,14 +203,15 @@ def main() -> int:
     print(
         f"应有映射：小图 {len(image_map_expect)} 条、画廊 {len(gallery_map_expect)} 条；"
         f"缺 key {len(missing_i)} / {len(missing_g)}；值不一致 {len(wrong)}；"
-        f"缺文件 i={len(need_i)} g={len(need_g)}"
+        f"缺文件 i={len(need_i)} g={len(need_g)}；首页主图 {'有' if HERO.exists() else '缺'}"
     )
 
     if check:
         for label, items in (("缺 image key", missing_i), ("缺 gallery key", missing_g)):
             for url in items[:10]:
                 print(f"  {label}: {url}")
-        return 0 if not (missing_i or missing_g or wrong or need_i or need_g) else 2
+        missing_hero = not HERO.exists()
+        return 0 if not (missing_i or missing_g or wrong or need_i or need_g or missing_hero) else 2
 
     made_i = made_g = failed = 0
     for url, dest in sorted(image_map_expect.items()):
@@ -213,11 +244,12 @@ def main() -> int:
     gallery_map_now.update({k: v for k, v in sorted(gallery_map_expect.items()) if k not in gallery_map_now})
     wrote_i = write_map(IMAGE_MAP, image_map_now)
     wrote_g = write_map(GALLERY_MAP, gallery_map_now)
+    made_hero = make_hero(force="--hero" in sys.argv)
 
     size_i = sum(p.stat().st_size for p in I_DIR.rglob("*.webp")) / 1024 / 1024
     size_g = sum(p.stat().st_size for p in G_DIR.rglob("*.webp")) / 1024 / 1024
     print(
-        f"新生成 360px {made_i} 张、720px {made_g} 张，失败 {failed}；"
+        f"新生成 360px {made_i} 张、720px {made_g} 张、首页主图 {'1 张' if made_hero else '跳过'}，失败 {failed}；"
         f"映射共 {len(image_map_now)} / {len(gallery_map_now)} 条"
         f"（{'已写' if wrote_i else '无变化'} / {'已写' if wrote_g else '无变化'}）；"
         f"目录 {size_i:.1f}MB / {size_g:.1f}MB"
