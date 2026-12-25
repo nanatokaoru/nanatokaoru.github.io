@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import BackLink from '@/components/BackLink.vue'
 import CharacterDialog from '@/components/CharacterDialog.vue'
+import PortraitMonogram from '@/components/PortraitMonogram.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { layoutRelationEdges, type LayoutEdge } from '@/data/relationLayout'
 import { WORLD_ARTICLE_GROUPS, WORLD_ARTICLE_SOURCE } from '@/data/worldAnalysis'
@@ -270,8 +271,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
               <img :src="c.portrait" :alt="c.name" />
             </div>
             <div v-else class="portrait is-blank">
-              <span class="portrait-initial display-title" aria-hidden="true">{{ c.name.slice(0, 1) }}</span>
-              <span class="portrait-note muted">档案未填</span>
+              <PortraitMonogram class="portrait-mono" :id="c.id" :label="`${c.name}（暂无立绘）`" />
             </div>
             <div class="character-text">
               <span class="character-name display-title">{{ c.name }}</span>
@@ -686,35 +686,16 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   object-fit: cover;
 }
 
-.portrait-initial {
-  font-size: 40px;
-  color: var(--color-muted);
-  opacity: 0.6;
-}
-
-.portrait-note {
-  font-size: 12px;
-}
-
-/* 没有立绘的角色：留同尺寸的空位，用虚线框标成「档案未填」，保证整排卡片齐平 */
+/* 没有立绘的角色：和立绘同尺寸同内缩，用字母块顶上，卡片照样齐平 */
 .portrait.is-blank {
-  background: transparent;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 12px 12px 0;
 }
 
-.portrait.is-blank::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  bottom: 0;
-  left: 12px;
-  border: 1px dashed rgba(176, 61, 110, 0.26);
-  border-radius: 10px;
-  background: rgba(246, 238, 241, 0.45);
-}
-
-.portrait.is-blank > * {
-  position: relative;
+.portrait-mono {
+  flex: 1;
+  min-height: 0;
 }
 
 .character-text {
@@ -893,14 +874,6 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
     font-size: 12.5px;
   }
 
-  .portrait-initial {
-    font-size: 28px;
-  }
-
-  .portrait-note {
-    font-size: 11.5px;
-  }
-
   .portrait img {
     top: 8px;
     left: 8px;
@@ -909,10 +882,8 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
     border-radius: 8px;
   }
 
-  .portrait.is-blank::before {
-    top: 8px;
-    right: 8px;
-    left: 8px;
+  .portrait.is-blank {
+    padding: 8px 8px 0;
   }
 
   .diagram-hint {

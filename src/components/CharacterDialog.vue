@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import PortraitMonogram from '@/components/PortraitMonogram.vue'
 import { BLANK, type ProfileField, type WorldCharacter } from '@/data/world'
 
 const props = defineProps<{
@@ -181,8 +182,7 @@ onUnmounted(() => {
 
         <div class="dossier">
           <div v-if="!hasSheets" class="portrait">
-            <span class="portrait-initial display-title">{{ character.name.slice(0, 1) }}</span>
-            <span class="portrait-note muted">立绘待补充</span>
+            <PortraitMonogram :id="character.id" :label="`${character.name}（立绘待补充）`" />
           </div>
           <dl v-if="basics.length" class="facts">
             <div v-for="field in basics" :key="field.label" class="fact">
@@ -550,16 +550,7 @@ onUnmounted(() => {
   margin-bottom: 18px;
   border-radius: var(--radius-card);
   background: var(--color-frame);
-}
-
-.portrait-initial {
-  font-size: 56px;
-  color: var(--color-muted);
-  opacity: 0.55;
-}
-
-.portrait-note {
-  font-size: 12px;
+  overflow: hidden;
 }
 
 .facts {
@@ -798,14 +789,6 @@ onUnmounted(() => {
 
   .thumb img {
     height: 52px;
-  }
-
-  .portrait-initial {
-    font-size: 32px;
-  }
-
-  .portrait-note {
-    display: none;
   }
 
   .foot {
