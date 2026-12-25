@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import BackLink from '@/components/BackLink.vue'
 import { SEARCH_KINDS, highlight, searchDocs } from '@/data/search'
 import { loadSearchIndex } from '@/data/searchIndex'
+import { useReadMarks } from '@/composables/useReadMarks'
 import type { SearchDoc } from '@/types/search'
+import type { PartId } from '@/types/comic'
 
 /**
  * 站内搜索页。
@@ -46,6 +48,37 @@ watch([query, kind], () => {
 
 function showMore() {
   visibleCount.value += PAGE_SIZE
+}
+
+/**
+ * 命中条目如果指向某一话（漫画 `/read?part&source=chapter&id`、文稿 `/novel/:part/:id`），
+ * 就从地址里把「哪篇 + 第几话」取出来，好标已读；其它分类一律不标。
+ */
+const marks = useReadMarks()
+const PARTS: PartId[] = ['main', 'summer', 'school']
+
+function chapterOf(url: string): { part: PartId; num: number } | null {
+  const at = url.indexOf('?')
+  if (url.startsWith('/read?') && at >= 0) {
+    const query = new URLSearchParams(url.slice(at + 1))
+    if (query.get('source') !== 'chapter') return null
+    const part = query.get('part') as PartId | null
+    const num = Number(query.get('id'))
+    if (!part || !PARTS.includes(part) || !Number.isInteger(num) || num <= 0) return null
+    return { part, num }
+  }
+  const novel = /^\/novel\/([a-z]+)\/(\d+)$/.exec(url)
+  if (novel) {
+    const part = novel[1] as PartId
+    if (!PARTS.includes(part)) return null
+    return { part, num: Number(novel[2]) }
+  }
+  return null
+}
+
+function isReadHit(url: string): boolean {
+  const chapter = chapterOf(url)
+  return chapter ? marks.isRead(chapter.part, chapter.num) : false
 }
 
 /** 每个分类有多少条命中，用来标在筛选条上；0 条的置灰不可点。 */
@@ -220,6 +253,7 @@ function moveFocus(event: KeyboardEvent) {
                     <mark v-if="seg.hit">{{ seg.text }}</mark>
                     <template v-else>{{ seg.text }}</template>
                   </template>
+                  <span v-if="isReadHit(hit.u)" class="hit-read" title="这一话已经读过">已读</span>
                 </span>
                 <span v-if="hit.s" class="hit-sub muted">{{ hit.s }}</span>
               </span>
@@ -533,6 +567,18 @@ function moveFocus(event: KeyboardEvent) {
   color: inherit;
   border-radius: var(--radius-xs);
   padding: 0 1px;
+}
+
+.hit-read {
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  color: var(--color-muted);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: 1px;
 }
 
 .hit-sub {

@@ -84,6 +84,25 @@ const totalChapters = computed(() =>
 const readPercent = computed(() =>
   totalChapters.value ? Math.round((readCount.value / totalChapters.value) * 100) : 0,
 )
+/** 第一篇还没读完的话；按话号升序找，跳过的最前面就是下次该读的 */
+const firstUnread = computed(() => {
+  if (!meta.value) return null
+  const set = readSet.value
+  for (const group of chapterGroups.value) {
+    for (const chapter of group.chapters) {
+      if (Number.isInteger(chapter.num) && !set.has(chapter.num)) return chapter.num
+    }
+  }
+  return null
+})
+
+function gotoFirstUnread() {
+  if (!meta.value || firstUnread.value == null) return
+  void router.push({
+    name: 'read',
+    query: { part: meta.value.id, source: 'chapter', id: String(firstUnread.value) },
+  })
+}
 const jumpInput = ref('')
 const jumpError = ref('')
 
@@ -292,6 +311,14 @@ const galleries = computed(() => {
           <span class="part-progress-fill" :style="{ width: `${readPercent}%` }" />
         </span>
         <span class="part-progress-pct">{{ readPercent }}%</span>
+        <button
+          v-if="firstUnread != null"
+          class="part-progress-jump"
+          type="button"
+          @click="gotoFirstUnread"
+        >
+          跳到第 {{ firstUnread }} 话
+        </button>
       </p>
     </nav>
 
@@ -561,6 +588,26 @@ h1 {
 .part-progress-pct {
   flex: 0 0 auto;
   letter-spacing: 0.02em;
+}
+
+.part-progress-jump {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+
+.part-progress-jump:hover {
+  color: var(--color-text);
 }
 
 .section-title {
