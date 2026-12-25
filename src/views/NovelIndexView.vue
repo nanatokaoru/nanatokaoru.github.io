@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BackLink from '@/components/BackLink.vue'
 import { listGallery, listParts } from '@/data/catalog'
+import { thumb } from '@/data/thumb'
 import { novelCatalog, novelTotalChars, type NovelChapterInfo } from '@/data/novel'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
 import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
@@ -35,7 +36,7 @@ const coverMaps = computed(() => {
   for (const meta of listParts()) {
     const map = new Map<number, string>()
     for (const item of listGallery(meta.id, 'covers')) {
-      if (item.num != null && item.leftImageUrl) map.set(item.num, item.leftImageUrl)
+      if (item.num != null && item.leftImageUrl) map.set(item.num, thumb(item.leftImageUrl))
     }
     maps.set(meta.id, map)
   }

@@ -5,6 +5,7 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useNovelProgress } from '@/composables/useNovelProgress'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { getPartMeta, listParts } from '@/data/catalog'
+import { thumb, HERO_THUMB } from '@/data/thumb'
 import { novelCatalog } from '@/data/novel'
 import { WORK } from '@/data/work'
 import type { PartId } from '@/types/comic'
@@ -89,7 +90,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
       <div class="hero-visual">
         <img
           class="hero-cover"
-          :src="WORK.heroImageUrl"
+          :src="HERO_THUMB"
           :alt="WORK.title"
           width="828"
           height="1200"
@@ -131,7 +132,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
           v-for="part in parts"
           :key="part.id"
           :label="part.label"
-          :cover-url="part.coverUrl"
+          :cover-url="thumb(part.coverUrl)"
           :chapters="part.counts.chapters"
           :covers="part.counts.covers"
           :pictures="part.counts.pictures"

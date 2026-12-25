@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useImagesReady } from '@/composables/useImagesReady'
+import { thumb } from '@/data/thumb'
 
 const props = defineProps<{
   num: number
@@ -11,7 +13,9 @@ const props = defineProps<{
   novel?: boolean
 }>()
 
-const { ready, settle } = useImagesReady(() => [props.leftImageUrl])
+/** 卡片里只有 160px 宽，用 360px 的缩略图，别把整页扫描图拖进目录 */
+const src = computed(() => thumb(props.leftImageUrl))
+const { ready, settle } = useImagesReady(() => [src.value])
 </script>
 
 <template>
@@ -23,9 +27,10 @@ const { ready, settle } = useImagesReady(() => [props.leftImageUrl])
   >
     <div class="frame skeleton" :class="{ 'is-ready': ready }">
       <img
-        :src="leftImageUrl"
+        :src="src"
         :alt="chapterName || `第${num}话`"
         loading="lazy"
+        decoding="async"
         @load="settle"
         @error="settle"
       />

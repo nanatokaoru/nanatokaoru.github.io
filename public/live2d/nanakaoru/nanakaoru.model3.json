@@ -3,7 +3,7 @@
 	"FileReferences": {
 		"Moc": "nanakaoru.moc3",
 		"Textures": [
-			"nanakaoru.4096/texture_00.png"
+			"nanakaoru.4096/texture_00.webp"
 		],
 		"Physics": "nanakaoru.physics3.json",
 		"DisplayInfo": "nanakaoru.cdi3.json",

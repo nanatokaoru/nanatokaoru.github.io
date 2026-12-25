@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useImagesReady } from '@/composables/useImagesReady'
+import { galleryThumb } from '@/data/thumb'
 
 const props = defineProps<{
   leftImageUrl: string
@@ -8,21 +10,25 @@ const props = defineProps<{
   to: string | Record<string, unknown>
 }>()
 
-const { ready, settle } = useImagesReady(() => [props.leftImageUrl, props.rightImageUrl])
+/** 画廊卡也就 160–220px 宽，同样走缩略图 */
+const left = computed(() => galleryThumb(props.leftImageUrl))
+const right = computed(() => galleryThumb(props.rightImageUrl))
+const { ready, settle } = useImagesReady(() => [left.value, right.value])
 </script>
 
 <template>
   <RouterLink class="gallery-card card" :class="{ 'is-dual': rightImageUrl }" :to="to">
     <div v-if="rightImageUrl" class="dual skeleton" :class="{ 'is-ready': ready }">
-      <img :src="leftImageUrl" alt="" loading="lazy" @load="settle" @error="settle" />
-      <img :src="rightImageUrl" alt="" loading="lazy" @load="settle" @error="settle" />
+      <img :src="left" alt="" loading="lazy" decoding="async" @load="settle" @error="settle" />
+      <img :src="right" alt="" loading="lazy" decoding="async" @load="settle" @error="settle" />
     </div>
     <div v-else class="frame skeleton" :class="{ 'is-ready': ready }">
       <img
         class="single"
-        :src="leftImageUrl"
+        :src="left"
         :alt="label || ''"
         loading="lazy"
+        decoding="async"
         @load="settle"
         @error="settle"
       />

@@ -10,6 +10,7 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { useNovelProgress } from '@/composables/useNovelProgress'
 import { getPartMeta, isPartId, listChapterGroups, listGallery } from '@/data/catalog'
+import { thumb, galleryThumb } from '@/data/thumb'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
 import { hasNovel } from '@/data/novel'
 import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
@@ -74,7 +75,7 @@ const coverByVolume = computed(() => {
   const covers = new Map<number, string>()
   if (!meta.value) return covers
   for (const item of listGallery(meta.value.id, 'covers')) {
-    if (item.num != null && item.leftImageUrl) covers.set(item.num, item.leftImageUrl)
+    if (item.num != null && item.leftImageUrl) covers.set(item.num, thumb(item.leftImageUrl))
   }
   return covers
 })
@@ -230,20 +231,20 @@ const galleries = computed(() => {
       kind: 'covers' as const,
       label: '封面图',
       count: meta.value.counts.covers,
-      leftImageUrl: covers[0]?.leftImageUrl ?? '',
+      leftImageUrl: galleryThumb(covers[0]?.leftImageUrl),
     },
     {
       kind: 'pictures' as const,
       label: '彩图',
       count: meta.value.counts.pictures,
-      leftImageUrl: pictures[0]?.leftImageUrl ?? '',
+      leftImageUrl: galleryThumb(pictures[0]?.leftImageUrl),
     },
     {
       kind: 'dual' as const,
       label: '双页图',
       count: meta.value.counts.dual,
-      leftImageUrl: dual[0]?.leftImageUrl ?? '',
-      rightImageUrl: dual[0]?.rightImageUrl,
+      leftImageUrl: galleryThumb(dual[0]?.leftImageUrl),
+      rightImageUrl: galleryThumb(dual[0]?.rightImageUrl),
     },
   ]
 })
