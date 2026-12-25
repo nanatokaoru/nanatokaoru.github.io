@@ -34,10 +34,15 @@ const resolved = computed<'light' | 'dark'>(() =>
 
 let mediaBound = false
 
+/** 手机浏览器地址栏/状态栏的取色：浅色用品牌品红，深色用页面底色，别在深色下留一条亮粉 */
+const BAR_COLOR = { light: '#b03d6e', dark: '#161014' } as const
+
 function apply(theme: 'light' | 'dark') {
   document.documentElement.dataset.theme = theme
   // 让浏览器原生控件（滚动条、输入框）跟着换配色
   document.documentElement.style.colorScheme = theme
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) meta.content = BAR_COLOR[theme]
 }
 
 function bindMedia() {

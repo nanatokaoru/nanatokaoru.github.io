@@ -13,6 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- 全站提供浅色与深色两套纸面；声明 light dark 可避免浏览器再做“强制深色”反色 -->
     <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#b03d6e">
     <!--
       纸面主题在绘制前先落一次：跟随系统时把系统结果写到 html[data-theme]，
       手动选过浅/深的直接照用户的来。放在这里是为了避免深色系统下的白屏闪烁，
@@ -31,13 +32,13 @@
         }
         document.documentElement.dataset.theme = theme
         document.documentElement.style.colorScheme = theme
+        // 手机状态栏/地址栏取色跟着走，深色下别再挂一条亮粉
+        var bar = document.querySelector('meta[name="theme-color"]')
+        if (bar) bar.setAttribute('content', theme === 'dark' ? '#161014' : '#b03d6e')
       })()
     </script>
     <title>奈奈与薰的SM日记</title>
     <meta name="description" content="《奈奈与薰的SM日记》（甘詰留太）在线阅读：本篇、夏日篇、高校篇全部章节，按话、按卷浏览，支持日文版与中文版切换。">
-    <meta name="theme-color" content="#b03d6e">
-    <!-- Live2D Cubism Core：看板娘渲染所需的运行时，先于页面脚本加载 -->
-    <script src="/vendor/live2dcubismcore.min.js" defer></script>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="奈奈与薰的SM日记">
     <meta property="og:title" content="奈奈与薰的SM日记">

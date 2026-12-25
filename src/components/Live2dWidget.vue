@@ -7,7 +7,7 @@
  * - 阅读页（hiddenRoutes）自动收起，窄屏等比缩小
  * - pixi 与 live2d 插件按需动态加载，不拖慢首屏
  */
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Application } from 'pixi.js'
 import type { Live2DModel } from 'pixi-live2d-display/cubism4'
@@ -29,6 +29,8 @@ const failed = ref(false)
 const scrolling = ref(false)
 /** 渲染状态，同时写到 data-state 上，方便排查线上加载问题 */
 const state = ref<'idle' | 'loading' | 'ready' | 'error'>('idle')
+/** 是否已经拉起渲染：手机与省流量模式下先不拉，等用户点「看板娘」再说 */
+const started = ref(false)
 
 const pos = ref<{ left: number; top: number } | null>(readPos())
 
@@ -127,15 +129,39 @@ function layout() {
   current.y = height
 }
 
+/**
+ * Cubism Core 是 202KB 的运行时，只有真要渲染时才需要。原来放在 index.html 里
+ * 每个路由都得下，现在改成第一次拉起看板娘时再插 script。
+ */
+let corePromise: Promise<void> | null = null
+
+function ensureCubismCore(): Promise<void> {
+  if (window.Live2DCubismCore) return Promise.resolve()
+  if (corePromise) return corePromise
+
+  corePromise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = '/vendor/live2dcubismcore.min.js'
+    script.async = true
+    script.onload = () => {
+      if (window.Live2DCubismCore) resolve()
+      else reject(new Error('Cubism Core 已加载但没有挂到 window 上'))
+    }
+    script.onerror = () => reject(new Error('Cubism Core 脚本请求失败'))
+    document.head.appendChild(script)
+  }).catch((error: unknown) => {
+    corePromise = null
+    throw error
+  })
+
+  return corePromise
+}
+
 async function mountStage() {
   if (!canvasEl.value || !hostEl.value || app.value || destroyed) return
 
-  if (!window.Live2DCubismCore) {
-    failed.value = true
-    state.value = 'error'
-    console.warn('[live2d] 缺少 Cubism Core，跳过看板娘')
-    return
-  }
+  await ensureCubismCore()
+  if (destroyed) return
 
   const [{ Application, Ticker }, { Live2DModel: Live2DModelClass }] = await Promise.all([
     import('pixi.js'),
@@ -286,32 +312,47 @@ function onScroll() {
   }, 700)
 }
 
+function boot() {
+  if (started.value) return
+  started.value = true
+  state.value = 'loading'
+  void nextTick().then(() => mountStage())
+    .then(() => {
+      if (destroyed || !app.value) return
+      state.value = 'ready'
+      observeSize()
+      startIdleTalk()
+      window.setTimeout(() => {
+        if (!destroyed && !hidden.value) speak('欢迎回来。')
+      }, 1600)
+    })
+    .catch((error: unknown) => {
+      failed.value = true
+      state.value = 'error'
+      console.warn('[live2d] 模型加载失败', error)
+    })
+}
+
+/** 角落里那颗「看板娘」药丸：还没拉起就拉起，被藏起来就放回来 */
+function reopen() {
+  if (hidden.value) show()
+  boot()
+}
+
 onMounted(() => {
   if (hidden.value) return
+  // 手机和「省流量」模式不主动拉：pixi + cubism 约 96KB gzip，外加模型贴图，
+  // 为角落里 132px 大的装饰花这些流量不值；点一下角落的「看板娘」再加载。
+  const savedData =
+    (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData === true
+  const deferToTap = window.innerWidth <= 720 || savedData
 
-  const start = () => {
-    state.value = 'loading'
-    void mountStage()
-      .then(() => {
-        if (destroyed || !app.value) return
-        state.value = 'ready'
-        observeSize()
-        startIdleTalk()
-        window.setTimeout(() => {
-          if (!destroyed && !hidden.value) speak('欢迎回来。')
-        }, 1600)
-      })
-      .catch((error: unknown) => {
-        failed.value = true
-        state.value = 'error'
-        console.warn('[live2d] 模型加载失败', error)
-      })
-  }
-
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(start, { timeout: 2500 })
-  } else {
-    window.setTimeout(start, 800)
+  if (!deferToTap) {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(boot, { timeout: 2500 })
+    } else {
+      window.setTimeout(boot, 800)
+    }
   }
 
   document.addEventListener('visibilitychange', onVisibilityChange)
@@ -339,7 +380,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    v-if="visible"
+    v-if="visible && started"
     ref="widgetEl"
     class="live2d-widget"
     :class="{ 'is-faded': scrolling }"
@@ -364,7 +405,13 @@ onBeforeUnmount(() => {
     </Transition>
   </div>
 
-  <button v-else-if="hidden && !hideOnThisRoute && !failed" type="button" class="live2d-reopen" title="叫回看板娘" @click="show">
+  <button
+    v-else-if="!hideOnThisRoute && !failed && (hidden || !started)"
+    type="button"
+    class="live2d-reopen"
+    :title="hidden ? '叫回看板娘' : '点一下叫出看板娘'"
+    @click="reopen"
+  >
     看板娘
   </button>
 </template>
