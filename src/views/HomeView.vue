@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import PartCard from '@/components/PartCard.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
+import { useNovelProgress } from '@/composables/useNovelProgress'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { getPartMeta, listParts } from '@/data/catalog'
+import { novelCatalog } from '@/data/novel'
 import { WORK } from '@/data/work'
+import type { PartId } from '@/types/comic'
 
 const parts = listParts()
-const { latest } = useReadingProgress()
+const { latest: mangaLatest } = useReadingProgress()
+const { latest: novelLatest } = useNovelProgress()
 useDocumentTitle(null)
 const DevConfigLink = import.meta.env.DEV
   ? defineAsyncComponent(() => import('@/components/DevConfigLink.vue'))
@@ -19,6 +23,59 @@ function resumeTo(part: string, id: string, page: number) {
     query: { part, source: 'chapter', id, page: String(page) },
   }
 }
+
+type ResumeEntry = {
+  kind: 'manga' | 'novel'
+  at: number
+  to: { name: 'read' | 'novel'; query?: Record<string, string>; params?: Record<string, string> }
+  meta: string
+}
+
+/** 「本篇」是默认篇，标签里就不啰嗦，只有夏/高校篇才标出来 */
+function partTag(part: PartId): string {
+  return part === 'main' ? '' : getPartMeta(part).label
+}
+
+/**
+ * 首页给一个「接着上次读」的主入口：漫画和文稿分开存进度，
+ * 谁更近就以谁为主按钮，另一个降级成一个次要按钮，不丢进度。
+ */
+const resumeEntries = computed<ResumeEntry[]>(() => {
+  const list: ResumeEntry[] = []
+  const manga = mangaLatest.value
+  if (manga) {
+    list.push({
+      kind: 'manga',
+      at: manga.at,
+      to: resumeTo(manga.part, manga.id, manga.page),
+      meta: ['漫画', partTag(manga.part), manga.title, `第 ${manga.page} 页`]
+        .filter(Boolean)
+        .join(' · '),
+    })
+  }
+  const novel = novelLatest.value
+  if (novel) {
+    const info = novelCatalog(novel.part).find((item) => item.num === novel.num)
+    const minutes = info ? Math.max(1, Math.round(info.chars / 400)) : 0
+    list.push({
+      kind: 'novel',
+      at: novel.at,
+      to: { name: 'novel', params: { part: novel.part, id: String(novel.num) } },
+      meta: [
+        '文稿',
+        partTag(novel.part),
+        `第 ${novel.num} 话 ${novel.title}`,
+        minutes ? `${minutes} 分钟` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })
+  }
+  return list.sort((a, b) => b.at - a.at)
+})
+
+const resumePrimary = computed(() => resumeEntries.value[0] ?? null)
+const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
 </script>
 
 <template>
@@ -42,22 +99,23 @@ function resumeTo(part: string, id: string, page: number) {
         </ul>
         <p class="synopsis">{{ WORK.synopsis }}</p>
         <div class="hero-actions">
-          <RouterLink class="btn" :to="{ name: 'part', params: { part: 'main' } }">
+          <RouterLink v-if="resumePrimary" class="btn" :to="resumePrimary.to">
+            继续阅读
+          </RouterLink>
+          <RouterLink
+            class="btn"
+            :class="{ 'btn-quiet': resumePrimary }"
+            :to="{ name: 'part', params: { part: 'main' } }"
+          >
             进入本篇
           </RouterLink>
           <RouterLink class="btn btn-quiet" :to="{ name: 'world' }">世界观</RouterLink>
           <RouterLink class="btn btn-quiet" :to="{ name: 'novel-index' }">小说文稿</RouterLink>
-          <RouterLink
-            v-if="latest"
-            class="btn btn-quiet"
-            :to="resumeTo(latest.part, latest.id, latest.page)"
-          >
-            继续阅读
+          <RouterLink v-if="resumeSecondary" class="btn btn-quiet" :to="resumeSecondary.to">
+            继续{{ resumeSecondary.kind === 'manga' ? '漫画' : '文稿' }}
           </RouterLink>
         </div>
-        <p v-if="latest" class="resume-note muted">
-          {{ getPartMeta(latest.part).label }} · {{ latest.title }} · 第{{ latest.page }}页
-        </p>
+        <p v-if="resumePrimary" class="resume-note muted">{{ resumePrimary.meta }}</p>
       </div>
     </section>
 
@@ -170,9 +228,15 @@ function resumeTo(part: string, id: string, page: number) {
   box-shadow: inset 0 0 0 1px var(--color-hairline);
 }
 
+/* 单行截断：话名可能很长，宁可省略也不要折成两行把按钮挤下去 */
 .resume-note {
   margin-top: 10px;
+  max-width: 100%;
   font-size: 13px;
+  line-height: 1.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .section-title {
