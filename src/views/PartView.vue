@@ -9,7 +9,7 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { getPartMeta, isPartId, listChapterGroups, listGallery } from '@/data/catalog'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
-import { hasNovel, novelTotalChars } from '@/data/novel'
+import { hasNovel } from '@/data/novel'
 import { seriesBiblio, volumeBiblio, volumeSummary } from '@/data/volumeBiblio'
 
 const route = useRoute()

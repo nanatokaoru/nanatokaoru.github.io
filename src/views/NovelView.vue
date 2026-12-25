@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isPartId } from '@/data/catalog'
 import {
-  getNovelChapter,
-  listNovelChapters,
+  loadNovelPart,
   novelNeighbors,
   novelTotalChars,
+  type NovelChapter,
 } from '@/data/novel'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 
@@ -22,13 +22,93 @@ const num = computed(() => {
   return Number.isInteger(n) ? n : -1
 })
 
-const chapter = computed(() => (part.value ? getNovelChapter(part.value, num.value) : null))
-const neighbors = computed(() =>
-  part.value ? novelNeighbors(part.value, num.value) : { prev: null, next: null },
-)
-const catalog = computed(() => (part.value ? listNovelChapters(part.value) : []))
-const totalChars = computed(() => (part.value ? novelTotalChars(part.value) : 0))
+/** 正文按篇章懒加载：进入本篇才拉本篇，切篇时作废旧请求 */
+const chapters = ref<readonly NovelChapter[]>([])
+const loading = ref(true)
 const tocOpen = ref(false)
+const tocPanel = ref<HTMLElement | null>(null)
+const tocQuery = ref('')
+let loadToken = 0
+
+watch(
+  part,
+  async (value) => {
+    tocOpen.value = false
+    const token = (loadToken += 1)
+    if (!value) {
+      chapters.value = []
+      loading.value = false
+      return
+    }
+    loading.value = true
+    const list = await loadNovelPart(value)
+    if (token !== loadToken) return
+    chapters.value = list
+    loading.value = false
+  },
+  { immediate: true },
+)
+
+const chapter = computed(() => chapters.value.find((item) => item.num === num.value) ?? null)
+const neighbors = computed(() => novelNeighbors(chapters.value, num.value))
+const catalog = computed(() => chapters.value)
+const totalChars = computed(() => novelTotalChars(chapters.value))
+
+/** 搜索：话号包含或标题包含，均忽略大小写 */
+const filteredCatalog = computed(() => {
+  const q = tocQuery.value.trim().toLowerCase()
+  if (!q) return catalog.value
+  return catalog.value.filter(
+    (item) => String(item.num).includes(q) || item.title.toLowerCase().includes(q),
+  )
+})
+
+/** 目录按卷分组，顺序与话号一致 */
+const volumes = computed(() => {
+  const groups: { volume: number; items: NovelChapter[] }[] = []
+  for (const item of filteredCatalog.value) {
+    const last = groups[groups.length - 1]
+    if (last && last.volume === item.volume) last.items.push(item)
+    else groups.push({ volume: item.volume, items: [item] })
+  }
+  return groups
+})
+
+function scrollToCurrent() {
+  const panel = tocPanel.value
+  const current = panel?.querySelector<HTMLElement>('.toc-item.current')
+  if (!panel || !current) return
+  panel.scrollTop = Math.max(0, current.offsetTop - panel.clientHeight / 2 + current.offsetHeight / 2)
+}
+
+function toggleToc() {
+  tocOpen.value = !tocOpen.value
+  if (tocOpen.value) {
+    tocQuery.value = ''
+    nextTick(scrollToCurrent)
+  }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') tocOpen.value = false
+}
+
+watch(tocOpen, (open) => {
+  if (open) window.addEventListener('keydown', onKeydown)
+  else window.removeEventListener('keydown', onKeydown)
+})
+
+// 换话后收起目录，避免滚动位置停在上一篇
+watch(num, () => {
+  tocOpen.value = false
+})
+
+// 搜索时把面板拉回顶部，避免停在旧位置
+watch(tocQuery, () => {
+  if (tocPanel.value) tocPanel.value.scrollTop = 0
+})
+
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 const readMinutes = computed(() => {
   if (!chapter.value) return 0
@@ -58,33 +138,96 @@ function novelLink(n: number) {
       </RouterLink>
       <RouterLink v-else class="chip" :to="{ name: 'home' }">返回专题</RouterLink>
 
-      <span class="bar-title">小说文稿</span>
+      <RouterLink class="bar-title" :to="{ name: 'novel-index' }">小说文稿</RouterLink>
 
       <button
         v-if="catalog.length"
         type="button"
         class="chip"
+        aria-controls="novel-toc"
         :aria-expanded="tocOpen"
-        @click="tocOpen = !tocOpen"
+        @click="toggleToc"
       >
         {{ tocOpen ? '收起目录' : `目录 · ${catalog.length} 话` }}
       </button>
     </header>
 
-    <nav v-if="tocOpen && catalog.length" class="toc" aria-label="文稿目录">
-      <RouterLink
-        v-for="item in catalog"
-        :key="item.num"
-        class="toc-item"
-        :class="{ current: item.num === num }"
-        :to="novelLink(item.num)"
-      >
-        <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
-        <span class="toc-name">{{ item.title }}</span>
-      </RouterLink>
-    </nav>
+    <div v-if="tocOpen && catalog.length" class="toc-backdrop" @click="tocOpen = false" />
 
-    <main v-if="chapter" class="sheet">
+    <div v-if="tocOpen && catalog.length" id="novel-toc" ref="tocPanel" class="toc-panel">
+      <div class="toc-head">
+        <input
+          v-model="tocQuery"
+          type="search"
+          class="toc-input"
+          placeholder="搜索话号或标题，如 151 / 纾压"
+          aria-label="在目录中搜索话号或标题"
+        />
+        <span class="toc-hit">{{ filteredCatalog.length }} / {{ catalog.length }}</span>
+      </div>
+
+      <nav class="toc" aria-label="文稿目录">
+        <section v-for="group in volumes" :key="group.volume" class="toc-group">
+          <h2 class="toc-vol">
+            第 {{ group.volume }} 卷
+            <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+          </h2>
+          <div class="toc-grid">
+            <RouterLink
+              v-for="item in group.items"
+              :key="item.num"
+              class="toc-item"
+              :class="{ current: item.num === num }"
+              :aria-current="item.num === num ? 'page' : undefined"
+              :to="novelLink(item.num)"
+              @click="tocOpen = false"
+            >
+              <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
+              <span class="toc-name">{{ item.title }}</span>
+            </RouterLink>
+          </div>
+        </section>
+        <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
+      </nav>
+
+      <div class="toc-jump">
+        <RouterLink
+          v-if="neighbors.prev"
+          class="toc-jump-link"
+          :to="novelLink(neighbors.prev.num)"
+          @click="tocOpen = false"
+        >
+          <span class="toc-jump-dir">← 上一话</span>
+          <span class="toc-jump-name">{{ neighbors.prev.title }}</span>
+        </RouterLink>
+        <span v-else class="toc-jump-link is-empty">
+          <span class="toc-jump-dir">← 上一话</span>
+          <span class="toc-jump-name">已经是第一话</span>
+        </span>
+
+        <RouterLink
+          v-if="neighbors.next"
+          class="toc-jump-link next"
+          :to="novelLink(neighbors.next.num)"
+          @click="tocOpen = false"
+        >
+          <span class="toc-jump-dir">下一话 →</span>
+          <span class="toc-jump-name">{{ neighbors.next.title }}</span>
+        </RouterLink>
+        <span v-else class="toc-jump-link next is-empty">
+          <span class="toc-jump-dir">下一话 →</span>
+          <span class="toc-jump-name">已经是最后一话</span>
+        </span>
+      </div>
+    </div>
+
+    <main v-if="loading" class="sheet empty">
+      <div class="paper">
+        <p class="lede">正在载入文稿…</p>
+      </div>
+    </main>
+
+    <main v-else-if="chapter" class="sheet">
       <article class="paper">
         <p class="meta">
           第 {{ chapter.num }} 话
@@ -188,39 +331,241 @@ function novelLink(n: number) {
   box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.28);
 }
 
-.toc {
+/* 只用于“点空白处关闭”，不染色：遮罩一旦压暗页面，
+   iOS 底部半透明工具栏会跟着采样变灰 */
+.toc-backdrop {
+  position: fixed;
+  inset: 57px 0 0;
+  z-index: 19;
+  background: transparent;
+}
+
+/* 悬浮在顶栏下方的目录面板：页面滚到哪里都能看到，且不改动阅读位置 */
+.toc-panel {
+  position: fixed;
+  top: 57px;
+  left: 50%;
+  z-index: 20;
+  width: min(720px, calc(100vw - 32px));
+  max-height: min(70vh, calc(100dvh - 104px));
+  margin: 0;
+  padding: 0 clamp(12px, 3vw, 18px) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow:
+    0 20px 46px rgba(59, 42, 51, 0.22),
+    0 4px 12px rgba(59, 42, 51, 0.1),
+    0 0 0 1px var(--color-hairline);
+  scrollbar-width: thin;
+  transform: translateX(-50%);
+  animation: toc-in 170ms var(--motion-ease);
+}
+
+@keyframes toc-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toc-panel {
+    animation: none;
+  }
+}
+
+.toc-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  background: var(--color-surface);
+}
+
+.toc-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-bg);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  color: var(--color-text);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: box-shadow 140ms ease;
+}
+
+.toc-input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.72;
+}
+
+.toc-input:focus {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.toc-hit {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  opacity: 0.8;
+}
+
+.toc-empty {
+  margin: 26px 2px;
+  font-size: 13px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.toc-jump {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 6px;
-  max-width: 720px;
-  margin: 18px auto 0;
-  padding: 0 clamp(16px, 4vw, 24px);
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 0 10px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-hairline);
+}
+
+.toc-jump-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.toc-jump-link:hover {
+  color: var(--color-accent-ink);
+  background: var(--color-hover-soft);
+}
+
+.toc-jump-link.next {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.toc-jump-link.is-empty {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+.toc-jump-dir {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+
+.toc-jump-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+
+.toc {
+  display: block;
+}
+
+.toc-group + .toc-group {
+  margin-top: 8px;
+}
+
+.toc-vol {
+  position: sticky;
+  top: 46px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 2px 8px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-hairline);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.toc-vol-meta {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.toc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 4px;
+  padding-top: 8px;
 }
 
 .toc-item {
   display: flex;
   gap: 8px;
-  align-items: baseline;
-  padding: 8px 10px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 7px 10px;
   border-radius: 8px;
   font-size: 13px;
-  color: var(--color-muted);
-  background: rgba(255, 255, 255, 0.7);
+  line-height: 1.45;
+  color: var(--color-text);
+  transition: background 140ms ease, color 140ms ease;
 }
 
 .toc-item:hover {
+  background: var(--color-hover-soft);
   color: var(--color-accent-ink);
 }
 
 .toc-item.current {
   color: var(--color-accent-ink);
-  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.24);
+  background: rgba(176, 61, 110, 0.09);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+
+.toc-item.current .toc-num {
+  opacity: 1;
 }
 
 .toc-num {
+  flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
   font-size: 11px;
-  opacity: 0.7;
+  line-height: 1.8;
+  color: var(--color-muted);
+  opacity: 0.8;
+}
+
+.toc-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: auto-phrase;
 }
 
 .sheet {
@@ -383,12 +728,32 @@ function novelLink(n: number) {
     margin-bottom: 18px;
   }
 
+  .toc-panel {
+    width: calc(100vw - 24px);
+    max-height: min(72vh, calc(100dvh - 96px));
+  }
+
+  .toc-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
   .pager {
     grid-template-columns: 1fr;
   }
 
   .pager-link.next {
     text-align: left;
+  }
+}
+
+/* 窄屏单列：话名不会在「（后篇）」这种括号里断行 */
+@media (max-width: 480px) {
+  .toc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toc-item {
+    padding: 8px 10px;
   }
 }
 
@@ -403,12 +768,16 @@ function novelLink(n: number) {
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 
-  .toc-item {
-    background: rgba(255, 255, 255, 0.06);
+  .toc-panel {
+    box-shadow:
+      0 20px 46px rgba(0, 0, 0, 0.6),
+      0 4px 12px rgba(0, 0, 0, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
   .toc-item.current {
-    box-shadow: inset 0 0 0 1px rgba(224, 122, 160, 0.5);
+    background: rgba(229, 140, 179, 0.16);
+    box-shadow: inset 2px 0 0 var(--color-accent-ink);
   }
 
   .pager-link.is-empty {

@@ -46,6 +46,7 @@ function resumeTo(part: string, id: string, page: number) {
             进入本篇
           </RouterLink>
           <RouterLink class="btn btn-quiet" :to="{ name: 'world' }">世界观</RouterLink>
+          <RouterLink class="btn btn-quiet" :to="{ name: 'novel-index' }">小说文稿</RouterLink>
           <RouterLink
             v-if="latest"
             class="btn btn-quiet"
