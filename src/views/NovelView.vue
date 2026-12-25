@@ -14,6 +14,7 @@ import {
 } from '@/data/novel'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useNovelProgress } from '@/composables/useNovelProgress'
+import { MEASURE_PX, TEXT_SIZE_PX, useReaderPrefs } from '@/composables/useReaderPrefs'
 
 const route = useRoute()
 const router = useRouter()
@@ -32,6 +33,45 @@ const num = computed(() => {
 const catalog = computed<readonly NovelChapterInfo[]>(() =>
   part.value ? novelCatalog(part.value) : [],
 )
+
+/**
+ * 阅读排版偏好：字号 / 行宽 / 首行缩进，写进 localStorage，换话换篇章都保持。
+ * 只用 CSS 变量下发，改设置不动正文结构，也不会让段落重排两次。
+ */
+const { textSize, measure, indent, setTextSize, setMeasure, setIndent } = useReaderPrefs()
+const readerStyle = computed(() => ({
+  '--novel-size': `${TEXT_SIZE_PX[textSize.value].desk}px`,
+  '--novel-size-narrow': `${TEXT_SIZE_PX[textSize.value].narrow}px`,
+  '--novel-measure': `${MEASURE_PX[measure.value]}px`,
+  '--novel-indent': indent.value === 'flush' ? '0' : '2em',
+  // 不缩进时靠段间距分段落，否则整篇会糊成一块
+  '--novel-para-gap': indent.value === 'flush' ? '1.05em' : '0.4em',
+}))
+
+const TEXT_SIZE_OPTIONS = [
+  { value: 'sm', label: '小' },
+  { value: 'md', label: '标准' },
+  { value: 'lg', label: '大' },
+  { value: 'xl', label: '特大' },
+] as const
+
+const MEASURE_OPTIONS = [
+  { value: 'narrow', label: '窄' },
+  { value: 'normal', label: '标准' },
+  { value: 'wide', label: '宽' },
+] as const
+
+const INDENT_OPTIONS = [
+  { value: 'indent', label: '首行缩进' },
+  { value: 'flush', label: '段间留白' },
+] as const
+
+const prefsOpen = ref(false)
+
+function togglePrefs() {
+  prefsOpen.value = !prefsOpen.value
+  if (prefsOpen.value) tocOpen.value = false
+}
 const neighbors = computed(() => novelNeighbors(catalog.value, num.value))
 const totalChars = computed(() => (part.value ? novelTotalChars(part.value) : 0))
 const chapter = computed(() => catalog.value.find((item) => item.num === num.value) ?? null)
@@ -49,6 +89,7 @@ watch(
   [part, num],
   async ([currentPart, currentNum]) => {
     tocOpen.value = false
+    prefsOpen.value = false
     const token = (loadToken += 1)
     if (!currentPart || currentNum < 0) {
       paragraphs.value = []
@@ -231,6 +272,11 @@ watch(tocOpen, (open) => {
   if (open) barHidden.value = false
 })
 
+// 顶栏一收起，悬在它下面的排版面板就没了「归属」，跟着关掉
+watch(barHidden, (hidden) => {
+  if (hidden) prefsOpen.value = false
+})
+
 watch(num, () => {
   barHidden.value = false
   readProgress.value = 0
@@ -246,12 +292,14 @@ function goNeighbor(direction: 'prev' | 'next') {
   const target = direction === 'prev' ? neighbors.value.prev : neighbors.value.next
   if (!target) return
   tocOpen.value = false
+  prefsOpen.value = false
   void router.push(novelLink(target.num))
 }
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') {
     tocOpen.value = false
+    prefsOpen.value = false
     return
   }
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -309,7 +357,7 @@ function novelLink(n: number) {
 </script>
 
 <template>
-  <div class="novel-page">
+  <div class="novel-page" :style="readerStyle">
     <div class="read-progress" aria-hidden="true">
       <span class="read-progress-fill" :style="{ transform: `scaleX(${readProgress})` }" />
     </div>
@@ -334,9 +382,83 @@ function novelLink(n: number) {
         {{ tocOpen ? '收起' : '目录' }}
         <span class="chip-count">{{ tocCount }}</span>
       </button>
+
+      <button
+        type="button"
+        class="chip pref-toggle"
+        aria-controls="novel-prefs"
+        :aria-expanded="prefsOpen"
+        title="阅读设置：字号、行宽、首行缩进"
+        @click="togglePrefs"
+      >
+        <svg class="pref-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M2.6 4.4h10.8M2.6 8h10.8M2.6 11.6h10.8" />
+          <circle cx="6" cy="4.4" r="1.7" />
+          <circle cx="10.4" cy="11.6" r="1.7" />
+        </svg>
+        <span class="pref-label">排版</span>
+      </button>
     </header>
 
-    <div v-if="tocOpen && tocCount" class="toc-backdrop" @click="tocOpen = false" />
+    <div
+      v-if="(tocOpen && tocCount) || prefsOpen"
+      class="toc-backdrop"
+      @click="(tocOpen = false), (prefsOpen = false)"
+    />
+
+    <Transition name="pref">
+      <div v-if="prefsOpen" id="novel-prefs" class="pref-panel" role="group" aria-label="阅读排版设置">
+        <div class="pref-row">
+          <span class="pref-name">字号</span>
+          <div class="pref-segs" role="group" aria-label="正文字号">
+            <button
+              v-for="opt in TEXT_SIZE_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="pref-seg"
+              :class="{ active: textSize === opt.value }"
+              :aria-pressed="textSize === opt.value"
+              @click="setTextSize(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-name">行宽</span>
+          <div class="pref-segs" role="group" aria-label="正文行宽">
+            <button
+              v-for="opt in MEASURE_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="pref-seg"
+              :class="{ active: measure === opt.value }"
+              :aria-pressed="measure === opt.value"
+              @click="setMeasure(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-name">缩进</span>
+          <div class="pref-segs" role="group" aria-label="段落缩进">
+            <button
+              v-for="opt in INDENT_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="pref-seg"
+              :class="{ active: indent === opt.value }"
+              :aria-pressed="indent === opt.value"
+              @click="setIndent(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
 
     <Transition name="toc">
       <div v-if="tocOpen && tocCount" id="novel-toc" ref="tocPanel" class="toc-panel">
@@ -579,6 +701,8 @@ function novelLink(n: number) {
   align-items: center;
   gap: 6px;
   padding: 0 14px;
+  /* 浏览器给 button 的默认 outset 描边会在深色/浅色下变成一圈脏灰边，必须显式清掉 */
+  border: none;
   border-radius: 999px;
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-frame);
@@ -595,9 +719,113 @@ function novelLink(n: number) {
   opacity: 0.68;
 }
 
-.chip:hover {
+/* 只在真有指针悬停的设备上给 hover，手机点完不会留下一直发红的按钮 */
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover {
+    color: var(--color-accent-ink);
+    box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.28);
+  }
+}
+
+/* 顶栏里的「排版」与「目录」同款胶囊，只是图标 + 文字，省宽度 */
+.pref-icon {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+/* 排版面板：挂在顶栏右下方，改设置时正文不跳走 */
+.pref-panel {
+  position: fixed;
+  top: 57px;
+  right: clamp(16px, 4vw, 40px);
+  z-index: 20;
+  width: min(332px, calc(100vw - 32px));
+  padding: 6px 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow:
+    0 16px 38px rgba(59, 42, 51, 0.16),
+    0 2px 8px rgba(59, 42, 51, 0.08),
+    inset 0 0 0 1px var(--color-frame);
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.pref-row + .pref-row {
+  border-top: 1px solid var(--color-frame);
+}
+
+.pref-name {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.pref-segs {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-bg);
+  box-shadow: inset 0 0 0 1px var(--color-frame);
+}
+
+.pref-seg {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font-size: 12px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pref-seg:hover {
+    color: var(--color-accent-ink);
+  }
+}
+
+.pref-seg.active {
+  background: var(--color-surface);
   color: var(--color-accent-ink);
-  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.28);
+  box-shadow:
+    0 1px 3px rgba(59, 42, 51, 0.1),
+    inset 0 0 0 1px rgba(176, 61, 110, 0.22);
+}
+
+.pref-enter-active,
+.pref-leave-active {
+  transition: opacity 150ms ease, transform 180ms var(--motion-ease);
+}
+
+.pref-enter-from,
+.pref-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pref-enter-active,
+  .pref-leave-active {
+    transition: none;
+  }
 }
 
 /* 只用于“点空白处关闭”，不染色：遮罩一旦压暗页面，
@@ -912,9 +1140,10 @@ function novelLink(n: number) {
 
 
 .sheet {
-  max-width: 720px;
+  max-width: var(--novel-measure, 720px);
   margin: 0 auto;
   padding: clamp(28px, 6vw, 56px) clamp(20px, 5vw, 32px) 48px;
+  transition: max-width 220ms var(--motion-ease);
 }
 
 /* 标题、元信息、正文同处一块不透明纸面：文字不再直接压在页面底色/渐变上 */
@@ -950,15 +1179,15 @@ function novelLink(n: number) {
   padding-top: 18px;
   border-top: 1px solid var(--color-frame);
   font-family: var(--font-display);
-  font-size: 17.5px;
+  font-size: var(--novel-size, 17.5px);
   line-height: 2;
   color: var(--color-text);
   text-align: justify;
 }
 
 .prose p {
-  text-indent: 2em;
-  margin-bottom: 0.4em;
+  text-indent: var(--novel-indent, 2em);
+  margin-bottom: var(--novel-para-gap, 0.4em);
   word-break: auto-phrase;
 }
 
@@ -1073,8 +1302,18 @@ function novelLink(n: number) {
 
 @media (max-width: 720px) {
   .prose {
-    font-size: 16.5px;
+    font-size: var(--novel-size-narrow, 16.5px);
     line-height: 1.95;
+  }
+
+  .pref-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .pref-seg {
+    padding: 0 9px;
   }
 
   .title {

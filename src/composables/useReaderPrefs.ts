@@ -4,9 +4,16 @@ export type ReaderDirection = 'rtl' | 'ltr'
 export type ReaderEdition = 'ja' | 'zh'
 export type DualSnapMode = 'spread' | 'page'
 
+export type NovelTextSize = 'sm' | 'md' | 'lg' | 'xl'
+export type NovelMeasure = 'narrow' | 'normal' | 'wide'
+export type NovelIndent = 'indent' | 'flush'
+
 const DIRECTION_KEY = 'nanatokaoru.reader.direction'
 const EDITION_KEY = 'nanatokaoru.reader.edition'
 const DUAL_SNAP_KEY = 'nanatokaoru.reader.dualSnap'
+const TEXT_SIZE_KEY = 'nanatokaoru.reader.textSize'
+const MEASURE_KEY = 'nanatokaoru.reader.measure'
+const INDENT_KEY = 'nanatokaoru.reader.indent'
 
 function readDirection(): ReaderDirection {
   const v = localStorage.getItem(DIRECTION_KEY)
@@ -22,10 +29,42 @@ function readDualSnap(): DualSnapMode {
   return v === 'page' || v === 'spread' ? v : 'spread'
 }
 
+function readTextSize(): NovelTextSize {
+  const v = localStorage.getItem(TEXT_SIZE_KEY)
+  return v === 'sm' || v === 'lg' || v === 'xl' ? v : 'md'
+}
+
+function readMeasure(): NovelMeasure {
+  const v = localStorage.getItem(MEASURE_KEY)
+  return v === 'narrow' || v === 'wide' ? v : 'normal'
+}
+
+function readIndent(): NovelIndent {
+  return localStorage.getItem(INDENT_KEY) === 'flush' ? 'flush' : 'indent'
+}
+
+/** 正文字号：桌面 / 窄屏两套像素值，窄屏比桌面小 1px 以保持原有观感 */
+export const TEXT_SIZE_PX: Record<NovelTextSize, { desk: number; narrow: number }> = {
+  sm: { desk: 16, narrow: 15 },
+  md: { desk: 17.5, narrow: 16.5 },
+  lg: { desk: 19.5, narrow: 18.5 },
+  xl: { desk: 21.5, narrow: 20.5 },
+}
+
+/** 正文纸面宽度上限 */
+export const MEASURE_PX: Record<NovelMeasure, number> = {
+  narrow: 600,
+  normal: 720,
+  wide: 820,
+}
+
 export function useReaderPrefs() {
   const direction = ref<ReaderDirection>(readDirection())
   const edition = ref<ReaderEdition>(readEdition())
   const dualSnap = ref<DualSnapMode>(readDualSnap())
+  const textSize = ref<NovelTextSize>(readTextSize())
+  const measure = ref<NovelMeasure>(readMeasure())
+  const indent = ref<NovelIndent>(readIndent())
 
   watch(
     direction,
@@ -40,6 +79,21 @@ export function useReaderPrefs() {
   watch(
     dualSnap,
     (v) => localStorage.setItem(DUAL_SNAP_KEY, v),
+    { flush: 'sync' },
+  )
+  watch(
+    textSize,
+    (v) => localStorage.setItem(TEXT_SIZE_KEY, v),
+    { flush: 'sync' },
+  )
+  watch(
+    measure,
+    (v) => localStorage.setItem(MEASURE_KEY, v),
+    { flush: 'sync' },
+  )
+  watch(
+    indent,
+    (v) => localStorage.setItem(INDENT_KEY, v),
     { flush: 'sync' },
   )
 
@@ -63,14 +117,32 @@ export function useReaderPrefs() {
     dualSnap.value = next
   }
 
+  function setTextSize(next: NovelTextSize) {
+    textSize.value = next
+  }
+
+  function setMeasure(next: NovelMeasure) {
+    measure.value = next
+  }
+
+  function setIndent(next: NovelIndent) {
+    indent.value = next
+  }
+
   return {
     direction,
     edition,
     dualSnap,
+    textSize,
+    measure,
+    indent,
     toggleDirection,
     setDirection,
     setEdition,
     toggleDualSnap,
     setDualSnap,
+    setTextSize,
+    setMeasure,
+    setIndent,
   }
 }
