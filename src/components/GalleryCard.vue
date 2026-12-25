@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useImagesReady } from '@/composables/useImagesReady'
+import { pageAspect } from '@/data/catalog'
 import { galleryThumb } from '@/data/thumb'
 
 const props = defineProps<{
@@ -10,20 +11,81 @@ const props = defineProps<{
   to: string | Record<string, unknown>
 }>()
 
-/** 画廊卡也就 160–220px 宽，同样走缩略图 */
-const left = computed(() => galleryThumb(props.leftImageUrl))
-const right = computed(() => galleryThumb(props.rightImageUrl))
+/**
+ * 画廊卡也就 160–220px 宽，同样走缩略图。
+ *
+ * 双页图册一页铺 130 张卡、260 张图，`loading="lazy"` 在 WebKit 上不生效，
+ * 进去就是 8.6MB。跟篇章页一样用 IntersectionObserver 卡一道，离视口一屏才挂 src。
+ */
+const cardEl = ref<HTMLElement | null>(null)
+const nearView = ref(false)
+let observer: IntersectionObserver | null = null
+
+/** 双页卡的图是等比撑高的，没图时会塌成 0，用静态宽高比先把位置占住 */
+function ratio(url: string | undefined) {
+  return String(url ? (pageAspect(url) ?? 0.708) : 0.708)
+}
+
+const leftRatio = computed(() => ratio(props.leftImageUrl))
+const rightRatio = computed(() => ratio(props.rightImageUrl))
+
+/** 图没挂上来之前 src 为空，卡片保持骨架态 */
+const left = computed(() => (nearView.value ? galleryThumb(props.leftImageUrl) : ''))
+const right = computed(() => (nearView.value ? galleryThumb(props.rightImageUrl) : ''))
 const { ready, settle } = useImagesReady(() => [left.value, right.value])
+
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined' || !cardEl.value) {
+    nearView.value = true
+    return
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      nearView.value = true
+      observer?.disconnect()
+      observer = null
+    },
+    { rootMargin: '500px 0px' },
+  )
+  observer.observe(cardEl.value)
+})
+
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
+})
 </script>
 
 <template>
   <RouterLink class="gallery-card card" :class="{ 'is-dual': rightImageUrl }" :to="to">
-    <div v-if="rightImageUrl" class="dual skeleton" :class="{ 'is-ready': ready }">
-      <img :src="left" alt="" loading="lazy" decoding="async" @load="settle" @error="settle" />
-      <img :src="right" alt="" loading="lazy" decoding="async" @load="settle" @error="settle" />
-    </div>
-    <div v-else class="frame skeleton" :class="{ 'is-ready': ready }">
+    <div v-if="rightImageUrl" ref="cardEl" class="dual skeleton" :class="{ 'is-ready': ready }">
       <img
+        v-if="nearView"
+        :src="left"
+        :style="{ aspectRatio: leftRatio }"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        @load="settle"
+        @error="settle"
+      />
+      <div v-else class="hold" :style="{ aspectRatio: leftRatio }" aria-hidden="true" />
+      <img
+        v-if="nearView"
+        :src="right"
+        :style="{ aspectRatio: rightRatio }"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        @load="settle"
+        @error="settle"
+      />
+      <div v-else class="hold" :style="{ aspectRatio: rightRatio }" aria-hidden="true" />
+    </div>
+    <div v-else ref="cardEl" class="frame skeleton" :class="{ 'is-ready': ready }">
+      <img
+        v-if="nearView"
         class="single"
         :src="left"
         :alt="label || ''"
@@ -120,6 +182,12 @@ const { ready, settle } = useImagesReady(() => [left.value, right.value])
   width: 100%;
   height: auto;
   object-fit: contain;
+  background: #1a1518;
+}
+
+/* 还没挂 src 时的占位：跟图片同样的宽高比，双页卡不会先塌成 0 再弹开 */
+.hold {
+  width: 100%;
   background: #1a1518;
 }
 

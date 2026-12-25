@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useImagesReady } from '@/composables/useImagesReady'
 import { thumb } from '@/data/thumb'
 
@@ -13,9 +13,41 @@ const props = defineProps<{
   novel?: boolean
 }>()
 
-/** 卡片里只有 160px 宽，用 360px 的缩略图，别把整页扫描图拖进目录 */
-const src = computed(() => thumb(props.leftImageUrl))
+/**
+ * 卡片里只有 160px 宽，用 360px 的缩略图（DPR2 下正好），别把整页扫描图拖进目录。
+ *
+ * `loading="lazy"` 在 WebKit 上并不真的省：篇章页一铺 160 多张，没滚动就会
+ * 全部请求一遍，5.8MB。这里自己拿 IntersectionObserver 卡一道，离视口还有
+ * 一屏（500px）时才挂 src。
+ */
+const cardEl = ref<HTMLElement | null>(null)
+const nearView = ref(false)
+let observer: IntersectionObserver | null = null
+
+const src = computed(() => (nearView.value ? thumb(props.leftImageUrl) : ''))
 const { ready, settle } = useImagesReady(() => [src.value])
+
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined' || !cardEl.value) {
+    nearView.value = true
+    return
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      nearView.value = true
+      observer?.disconnect()
+      observer = null
+    },
+    { rootMargin: '500px 0px' },
+  )
+  observer.observe(cardEl.value)
+})
+
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
+})
 </script>
 
 <template>
@@ -25,8 +57,9 @@ const { ready, settle } = useImagesReady(() => [src.value])
     :to="to"
     :aria-current="current ? 'page' : undefined"
   >
-    <div class="frame skeleton" :class="{ 'is-ready': ready }">
+    <div ref="cardEl" class="frame skeleton" :class="{ 'is-ready': ready }">
       <img
+        v-if="nearView"
         :src="src"
         :alt="chapterName || `第${num}话`"
         loading="lazy"
