@@ -933,8 +933,40 @@ onUnmounted(() => {
 
 .doc-link {
   flex: 0 0 auto;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  color: rgba(255, 255, 255, 0.86);
+}
+
+/* 顶栏里凡是可以点的，都套同一只胶囊：32px 高、半透明底 + 细描边。
+   之前是「裸箭头 / 描边圆圈 / 实心胶囊」三种形状并排，看着像没做完 */
+.toolbar .back,
+.toolbar .chip,
+.toolbar .seg,
+.toolbar .doc-link,
+.toolbar .settings-toggle {
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  color: rgba(255, 250, 252, 0.88);
+}
+
+.toolbar .back:hover,
+.toolbar .doc-link:hover,
+.toolbar .settings-toggle:hover,
+.toolbar .chip:hover:not(:disabled),
+.toolbar .seg:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.toolbar .back:active,
+.toolbar .doc-link:active,
+.toolbar .settings-toggle:active {
+  transform: translateY(1px);
+}
+
+.toolbar .chip:disabled {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(247, 238, 242, 0.35);
 }
 
 .segmented {
@@ -1008,9 +1040,6 @@ onUnmounted(() => {
   display: none;
   box-sizing: border-box;
   min-width: 52px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 .desktop-only {
@@ -1023,24 +1052,20 @@ onUnmounted(() => {
 
 .seg.active,
 .chip.active {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.24);
   color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
 .chip:hover:not(:disabled),
 .seg:hover:not(.active) {
   color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .chip:active:not(:disabled),
 .seg:active {
   transform: translateY(1px);
-}
-
-.chip.settings-toggle:active {
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 .chip:disabled {
@@ -1176,7 +1201,7 @@ onUnmounted(() => {
 
   .seg,
   .chip {
-    height: 36px;
+    height: 32px;
   }
 
   .chip.settings-toggle {
