@@ -37,6 +37,13 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # 列表缩略图（thumbs/i、thumbs/g）是入库产物，CI 不生成。新加一话时若漏补，
+      # thumb() 会静默回落到整页扫描图——篇章页变慢且没有任何报错。这里只比对映射与
+      # 文件是否齐全，缺了在日志里点名，不拦部署（内容改动不该卡在 CI 上）。
+      # 必须在压图之前跑：压图会把数据里的路径改写成 .webp，哈希就对不上了。
+      - name: Check list thumbnails
+        continue-on-error: true
+        run: python3 scripts/make_thumbs.py --check
       # 压缩脚本要把 1 万多张原图转成 WebP、删掉没引用的图、改写 src/data 里的路径，
       # 全量跑一次要几分钟，是每次 push 最耗时的步骤。按「原图 + 数据 + 脚本」的哈希缓存
       # 处理结果：三者都没动过就整步跳过，只还原 900MB 的成品目录。
@@ -62,6 +69,9 @@ jobs:
         run: node scripts/make_sitemap.mjs
       - name: Build
         run: npm run build
+      # Pages 上限 1GB 罚在最后一步：提前算 dist 实际体积，超 800MB 警告、超 950MB 直接失败。
+      - name: Check deploy size
+        run: node scripts/check_dist_size.mjs
       - name: Add SPA fallback
         run: cp dist/index.html dist/404.html
       - name: Setup Pages
