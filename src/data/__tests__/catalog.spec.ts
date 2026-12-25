@@ -27,12 +27,6 @@ describe('catalog', () => {
     expect(r?.mode).toBe('single')
   })
 
-  it('resolveRead covers ignores item.pages and returns one display image', () => {
-    const r = resolveRead('main', 'covers', '0')
-    expect(r?.pages).toHaveLength(1)
-    expect(r?.galleryLength).toBe(18)
-  })
-
   it('locates a dual spread on the earlier page of its chapter', () => {
     const folder = '/image/[甘詰留太] 奈奈与薰的SM日记 [彩色][日语] - Vol.01'
     const hit = locateInChapter('main', [`${folder}/26.jpg`, `${folder}/25.jpg`])
@@ -41,12 +35,6 @@ describe('catalog', () => {
 
   it('returns null when neither image belongs to a chapter', () => {
     expect(locateInChapter('main', ['/image/missing/1.jpg'])).toBeNull()
-  })
-
-  it('resolveRead dual returns left+right as two pages, mode dual', () => {
-    const r = resolveRead('main', 'dual', '0')
-    expect(r?.mode).toBe('dual')
-    expect(r?.pages).toHaveLength(2)
   })
 
   it('fills summer chapter pages from adjacent cover indices when pages missing', () => {

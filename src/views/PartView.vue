@@ -9,7 +9,7 @@ import VolumeIntro from '@/components/VolumeIntro.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import { useNovelProgress } from '@/composables/useNovelProgress'
-import { getPartMeta, isPartId, listChapterGroups, listGallery } from '@/data/catalog'
+import { getPartMeta, isPartId, listChapterGroups } from '@/data/catalog'
 import { thumb, galleryThumb } from '@/data/thumb'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
 import { hasNovel } from '@/data/novel'
@@ -71,11 +71,12 @@ const chapterGroups = computed(() =>
 const jumpInput = ref('')
 const jumpError = ref('')
 
+// 每卷封面的图只在 catalog-meta.json 里拿，不再为一个卷头去下载整套封面图册
 const coverByVolume = computed(() => {
   const covers = new Map<number, string>()
   if (!meta.value) return covers
-  for (const item of listGallery(meta.value.id, 'covers')) {
-    if (item.num != null && item.leftImageUrl) covers.set(item.num, thumb(item.leftImageUrl))
+  for (const [num, url] of Object.entries(meta.value.volumeCovers)) {
+    covers.set(Number(num), thumb(url))
   }
   return covers
 })
@@ -223,28 +224,26 @@ onUnmounted(() => {
 
 const galleries = computed(() => {
   if (!meta.value) return []
-  const covers = listGallery(meta.value.id, 'covers')
-  const pictures = listGallery(meta.value.id, 'pictures')
-  const dual = listGallery(meta.value.id, 'dual')
+  const { firsts, counts } = meta.value
   return [
     {
       kind: 'covers' as const,
       label: '封面图',
-      count: meta.value.counts.covers,
-      leftImageUrl: galleryThumb(covers[0]?.leftImageUrl),
+      count: counts.covers,
+      leftImageUrl: galleryThumb(firsts.covers),
     },
     {
       kind: 'pictures' as const,
       label: '彩图',
-      count: meta.value.counts.pictures,
-      leftImageUrl: galleryThumb(pictures[0]?.leftImageUrl),
+      count: counts.pictures,
+      leftImageUrl: galleryThumb(firsts.pictures),
     },
     {
       kind: 'dual' as const,
       label: '双页图',
-      count: meta.value.counts.dual,
-      leftImageUrl: galleryThumb(dual[0]?.leftImageUrl),
-      rightImageUrl: galleryThumb(dual[0]?.rightImageUrl),
+      count: counts.dual,
+      leftImageUrl: galleryThumb(firsts.dual.left),
+      rightImageUrl: galleryThumb(firsts.dual.right),
     },
   ]
 })

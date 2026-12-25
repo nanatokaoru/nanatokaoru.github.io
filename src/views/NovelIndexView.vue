@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BackLink from '@/components/BackLink.vue'
-import { listGallery, listParts } from '@/data/catalog'
+import { listParts } from '@/data/catalog'
 import { thumb } from '@/data/thumb'
 import { novelCatalog, novelTotalChars, type NovelChapterInfo } from '@/data/novel'
 import { mainVolumeBlurb } from '@/data/mainVolumes'
@@ -28,15 +28,15 @@ function volumeNote(part: PartId, volume: number): string {
 }
 
 /**
- * 卷封面：直接复用漫画那边的「封面图」清单（每卷一张），只取左图。
- * 只读清单里的 URL，不加载正文，也不额外发请求。
+ * 卷封面：用 catalog-meta.json 里预算好的「卷号 → 封面图」，不必为了卷头
+ * 去下载整套封面图册（book1-covers 一份就 306KB）。
  */
 const coverMaps = computed(() => {
   const maps = new Map<PartId, Map<number, string>>()
   for (const meta of listParts()) {
     const map = new Map<number, string>()
-    for (const item of listGallery(meta.id, 'covers')) {
-      if (item.num != null && item.leftImageUrl) map.set(item.num, thumb(item.leftImageUrl))
+    for (const [num, url] of Object.entries(meta.volumeCovers)) {
+      map.set(Number(num), thumb(url))
     }
     maps.set(meta.id, map)
   }

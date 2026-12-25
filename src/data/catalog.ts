@@ -1,23 +1,22 @@
 import type { GalleryKind, PartId, ReadSource } from '@/types/comic'
 
+import meta from '@/data/catalog-meta.json'
 import book1Chapters from '@/data/book1-chapters.json'
 import book2Chapters from '@/data/book2-chapters.json'
 import book3Chapters from '@/data/book3-chapters.json'
-import book1Covers from '@/data/book1-covers.json'
-import book2Covers from '@/data/book2-covers.json'
-import book3Covers from '@/data/book3-covers.json'
-import book1Pictures from '@/data/book1-pictures.json'
-import book2Pictures from '@/data/book2-pictures.json'
-import book3Pictures from '@/data/book3-pictures.json'
-import book1Dual from '@/data/book1-dual-pictures.json'
-import book2Dual from '@/data/book2-dual-pictures.json'
-import book3Dual from '@/data/book3-dual-pictures.json'
 import volumeMaxPages from '@/data/volume-max-pages.json'
 import { pagesInRange } from './chapterPages'
-import { applyDualMark, type DualItem } from './dualSpreads'
 import { staticAspect } from './pageAspects'
 
 export type { GalleryKind, PartId, ReadSource }
+
+/**
+ * 目录的「骨架」：篇章、章节页清单、页宽高比。
+ *
+ * 图册（封面图 / 彩图 / 双页图，共 350KB）已经挪到 `./gallery`，只在画廊页
+ * 动态 import；首页、篇章页、文稿页要的张数、封面、每卷封面来自构建前生成的
+ * `catalog-meta.json`（3.4KB）。
+ */
 
 interface RawChapter {
   chapterName?: string
@@ -27,73 +26,22 @@ interface RawChapter {
   pages?: string[]
 }
 
-interface RawGalleryItem {
-  leftImageUrl?: string
-  rightImageUrl?: string
-  num?: number
-  pages?: string[]
+interface PartMetaRaw {
+  label: string
+  cover: string
+  counts: { chapters: number; covers: number; pictures: number; dual: number }
+  volumeCovers: Record<string, string>
+  firsts: { covers: string; pictures: string; dual: { left: string; right: string } }
 }
+
+const META = (meta as { parts: Record<PartId, PartMetaRaw> }).parts
 
 const PART_IDS: PartId[] = ['main', 'summer', 'school']
 
-const BOOKS: Record<
-  PartId,
-  {
-    label: string
-    chapters: RawChapter[]
-    covers: RawGalleryItem[]
-    pictures: RawGalleryItem[]
-    dual: RawGalleryItem[]
-  }
-> = {
-  main: {
-    label: '本篇',
-    chapters: book1Chapters,
-    covers: book1Covers,
-    pictures: book1Pictures,
-    dual: book1Dual,
-  },
-  summer: {
-    label: '夏日篇',
-    chapters: book2Chapters,
-    covers: book2Covers,
-    pictures: book2Pictures,
-    dual: book2Dual,
-  },
-  school: {
-    label: '高校篇',
-    chapters: book3Chapters,
-    covers: book3Covers,
-    pictures: book3Pictures,
-    dual: book3Dual,
-  },
-}
-
-// Saving a spread rewrites the JSON while a chapter is on screen. Take the new
-// list here so the reader components are not reloaded (that rebuilds the strip).
-if (import.meta.hot) {
-  const dualParts = ['main', 'summer', 'school'] as const
-  const applyDualList = (part: PartId, items: RawGalleryItem[]) => {
-    BOOKS[part].dual = items
-  }
-  import.meta.hot.on('dual:updated', (data: { part?: PartId; items?: RawGalleryItem[] }) => {
-    if (data?.part && Array.isArray(data.items) && dualParts.includes(data.part)) {
-      applyDualList(data.part, data.items)
-    }
-  })
-  import.meta.hot.accept(
-    [
-      '@/data/book1-dual-pictures.json',
-      '@/data/book2-dual-pictures.json',
-      '@/data/book3-dual-pictures.json',
-    ],
-    (mods) => {
-      mods?.forEach((mod, i) => {
-        const next = (mod as { default?: RawGalleryItem[] } | undefined)?.default
-        if (Array.isArray(next)) applyDualList(dualParts[i], next)
-      })
-    },
-  )
+const CHAPTERS: Record<PartId, RawChapter[]> = {
+  main: book1Chapters,
+  summer: book2Chapters,
+  school: book3Chapters,
 }
 
 export function isPartId(v: string): v is PartId {
@@ -109,17 +57,16 @@ export function isReadSource(v: string): v is ReadSource {
 }
 
 export function getPartMeta(part: PartId) {
-  const book = BOOKS[part]
+  const info = META[part]
   return {
     id: part,
-    label: book.label,
-    counts: {
-      chapters: book.chapters.length,
-      covers: book.covers.length,
-      pictures: book.pictures.length,
-      dual: book.dual.length,
-    },
-    coverUrl: book.covers[0]?.leftImageUrl ?? book.chapters[0]?.leftImageUrl ?? '',
+    label: info.label,
+    counts: info.counts,
+    coverUrl: info.cover,
+    /** 每卷封面（卷号 → 图），篇章页与文稿目录按卷展示用 */
+    volumeCovers: info.volumeCovers,
+    /** 三个图册各自的第一张，篇章页的「特别展示」预览用 */
+    firsts: info.firsts,
   }
 }
 
@@ -128,7 +75,7 @@ export function listParts() {
 }
 
 export function listChapters(part: PartId) {
-  return BOOKS[part].chapters.map((c) => ({
+  return CHAPTERS[part].map((c) => ({
     num: c.num ?? 0,
     chapterName: c.chapterName,
     leftImageUrl: c.leftImageUrl ?? '',
@@ -169,8 +116,8 @@ const pageMeta = new Map<string, { width: number; height: number }>()
 const pageLoads = new Map<string, Promise<void>>()
 
 export function pageAspect(url: string): number | undefined {
-  const meta = pageMeta.get(url)
-  if (meta?.height) return meta.width / meta.height
+  const measured = pageMeta.get(url)
+  if (measured?.height) return measured.width / measured.height
   return staticAspect(url)
 }
 
@@ -210,7 +157,7 @@ function chapterPages(part: PartId) {
   let index = chapterPageAt.get(part)
   if (index) return index
   index = new Map()
-  for (const chapter of BOOKS[part].chapters) {
+  for (const chapter of CHAPTERS[part]) {
     if (chapter.num == null) continue
     const resolved = resolveRead(part, 'chapter', String(chapter.num))
     resolved?.pages.forEach((url, i) => {
@@ -235,25 +182,6 @@ export function locateInChapter(part: PartId, urls: readonly string[]) {
   return best
 }
 
-export function listGallery(part: PartId, kind: GalleryKind) {
-  const items = BOOKS[part][kind]
-  return items.map((item, index) => ({
-    index,
-    leftImageUrl: item.leftImageUrl ?? '',
-    rightImageUrl: item.rightImageUrl,
-    num: item.num,
-  }))
-}
-
-/** Keep the open page's gallery list in step with a dual-page save, without reloading. */
-export function commitDualMark(
-  part: PartId,
-  pair: { leftImageUrl: string; rightImageUrl: string },
-  marked: boolean,
-) {
-  BOOKS[part].dual = applyDualMark(BOOKS[part].dual as DualItem[], pair, marked)
-}
-
 function parsePageNum(url: string): { dir: string; page: number } | null {
   const match = url.match(/^(.*)\/(\d+)\.[^.]+$/)
   if (!match) return null
@@ -272,7 +200,7 @@ export interface ChapterSpan {
 }
 
 export function listChapterSpans(part: PartId): ChapterSpan[] {
-  return BOOKS[part].chapters.map((chapter) => {
+  return CHAPTERS[part].map((chapter) => {
     const num = chapter.num ?? 0
     const resolved = resolveRead(part, 'chapter', String(num))
     const pages = resolved?.pages ?? []
@@ -332,56 +260,39 @@ function fillPagesFromNeighbors(chapters: RawChapter[], index: number): string[]
   return pagesInRange(start.dir, start.page, endExclusive - 1, ext)
 }
 
-export function resolveRead(part: PartId, source: ReadSource, id: string) {
-  const book = BOOKS[part]
+export interface ResolvedRead {
+  title: string
+  pages: string[]
+  mode: 'single' | 'dual'
+  incomplete?: boolean
+  galleryIndex?: number
+  galleryLength?: number
+}
 
-  if (source === 'chapter') {
-    const num = Number(id)
-    const index = book.chapters.findIndex((c) => c.num === num)
-    if (index < 0) return null
-    const chapter = book.chapters[index]
-    const title = [chapter.num != null ? `第${chapter.num}话` : '', chapter.chapterName]
-      .filter(Boolean)
-      .join(' ')
+/** 漫画正文：只处理 source==='chapter'。图册三种来源在 `./gallery` 里解析。 */
+export function resolveRead(part: PartId, source: 'chapter', id: string): ResolvedRead | null {
+  const chapters = CHAPTERS[part]
+  const num = Number(id)
+  const index = chapters.findIndex((c) => c.num === num)
+  if (index < 0) return null
+  const chapter = chapters[index]
+  const title = [chapter.num != null ? `第${chapter.num}话` : '', chapter.chapterName]
+    .filter(Boolean)
+    .join(' ')
 
-    if (chapter.pages && chapter.pages.length > 0) {
-      return { title, pages: [...chapter.pages], mode: 'single' as const }
-    }
-
-    const filled = fillPagesFromNeighbors(book.chapters, index)
-    if (filled && filled.length > 0) {
-      return { title, pages: filled, mode: 'single' as const }
-    }
-
-    return {
-      title,
-      pages: chapter.leftImageUrl ? [chapter.leftImageUrl] : [],
-      mode: 'single' as const,
-      incomplete: true,
-    }
+  if (chapter.pages && chapter.pages.length > 0) {
+    return { title, pages: [...chapter.pages], mode: 'single' as const }
   }
 
-  const items = book[source]
-  const index = Number(id)
-  if (!Number.isInteger(index) || index < 0 || index >= items.length) return null
-  const item = items[index]
-
-  if (source === 'dual') {
-    const pages = [item.leftImageUrl, item.rightImageUrl].filter(Boolean) as string[]
-    return {
-      title: `${book.label} · 双页图 ${index + 1}`,
-      pages,
-      mode: 'dual' as const,
-      galleryIndex: index,
-      galleryLength: items.length,
-    }
+  const filled = fillPagesFromNeighbors(chapters, index)
+  if (filled && filled.length > 0) {
+    return { title, pages: filled, mode: 'single' as const }
   }
 
   return {
-    title: `${book.label} · ${source === 'covers' ? '封面图' : '彩图'} ${index + 1}`,
-    pages: item.leftImageUrl ? [item.leftImageUrl] : [],
+    title,
+    pages: chapter.leftImageUrl ? [chapter.leftImageUrl] : [],
     mode: 'single' as const,
-    galleryIndex: index,
-    galleryLength: items.length,
+    incomplete: true,
   }
 }

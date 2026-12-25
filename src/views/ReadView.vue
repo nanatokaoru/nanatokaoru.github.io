@@ -8,19 +8,18 @@ import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useReaderPrefs } from '@/composables/useReaderPrefs'
 import { useReadingProgress } from '@/composables/useReadingProgress'
 import {
-  commitDualMark,
+  getPartMeta,
   isPartId,
   isReadSource,
-  listGallery,
   neighborChapterNum,
   prefetchPages,
   resolveRead,
   whenPagesReady,
 } from '@/data/catalog'
+import { isSameSpread, spreadPair } from '@/data/dualSpreads'
 import { hasZhImage, pageImage } from '@/data/imageLang'
 import { hasNovel } from '@/data/novel'
-import { isSameSpread, spreadPair } from '@/data/dualSpreads'
-import type { GalleryKind } from '@/types/comic'
+import type { GalleryKind, PartId, ReadSource } from '@/types/comic'
 
 const isDev = import.meta.env.DEV
 
@@ -165,12 +164,29 @@ function spreadKey(pair: { leftImageUrl: string; rightImageUrl: string }) {
   return [pair.leftImageUrl, pair.rightImageUrl].sort().join('|')
 }
 
+/** 双页图册清单只在开发时「标为双页」用得上，进阅读器时不该为它下载三百 KB */
+const dualList = ref<{ leftImageUrl: string; rightImageUrl?: string }[]>([])
+
+watch(
+  () => (isDev ? part.value : null),
+  async (current) => {
+    if (!current) {
+      dualList.value = []
+      return
+    }
+    const mod = await import('@/data/gallery')
+    if (part.value !== current) return
+    dualList.value = mod.listGallery(current, 'dual')
+  },
+  { immediate: true },
+)
+
 const dualMarked = computed(() => {
   const pair = currentSpread.value
   if (!pair || !part.value) return false
   const override = dualOverride.value.get(spreadKey(pair))
   if (override != null) return override
-  return listGallery(part.value, 'dual').some((item) => isSameSpread(item, pair))
+  return dualList.value.some((item) => isSameSpread(item, pair))
 })
 
 const dualHint = computed(() => {
@@ -195,6 +211,7 @@ async function toggleDual() {
     })
     const body = (await response.json()) as { ok?: boolean; error?: string }
     if (!response.ok || !body.ok) throw new Error(body.error || '保存失败')
+    const { commitDualMark } = await import('@/data/gallery')
     commitDualMark(part.value, pair, marked)
     const next = new Map(dualOverride.value)
     next.set(spreadKey(pair), marked)
@@ -294,12 +311,23 @@ function showMissing() {
   segments.value = []
 }
 
-function resetFromRoute() {
+/** 图册三种来源的清单按需加载：只有从画廊点进来才需要那份三百多 KB 的数据 */
+async function resolveAnyRead(partId: PartId, readSource: ReadSource, readId: string) {
+  if (readSource === 'chapter') return resolveRead(partId, 'chapter', readId)
+  const { resolveGalleryRead } = await import('@/data/gallery')
+  return resolveGalleryRead(partId, readSource, readId, getPartMeta(partId).label)
+}
+
+async function resetFromRoute() {
   if (!part.value || !source.value) {
     showMissing()
     return
   }
-  const resolved = resolveRead(part.value, source.value, id.value)
+  const wantedPart = part.value
+  const wantedSource = source.value
+  const resolved = await resolveAnyRead(wantedPart, wantedSource, id.value)
+  // 解析期间路由可能又变了
+  if (part.value !== wantedPart || source.value !== wantedSource) return
   if (!resolved || resolved.pages.length === 0) {
     showMissing()
     return
@@ -432,8 +460,9 @@ function goGalleryNeighbor(delta: number) {
   if (!part.value || !source.value || source.value === 'chapter') return
   const current = Number(id.value)
   const next = current + delta
-  const resolved = resolveRead(part.value, source.value, String(next))
-  if (!resolved) return
+  // 张数在 catalog-meta 里就有，不必为了边界判断去加载整份图册清单
+  const total = getPartMeta(part.value).counts[source.value]
+  if (!Number.isInteger(next) || next < 0 || next >= total) return
   syncQuery(String(next))
 }
 
@@ -507,7 +536,7 @@ watch(
       nextSource === 'chapter' &&
       segmentFor(nextId)
     if (wasSeamless) return
-    resetFromRoute()
+    void resetFromRoute()
   },
   { immediate: true },
 )

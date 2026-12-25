@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
 import MissingNotice from '../components/MissingNotice.vue'
 
 function pageTransitionMs() {
@@ -23,7 +22,8 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
-      component: HomeView,
+      // 首页同步 import 会把 catalog、缩略图表一起塞进入口包，别的页面跟着付
+      component: () => import('../views/HomeView.vue'),
     },
     {
       path: '/part/:part',
