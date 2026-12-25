@@ -65,3 +65,16 @@
   font-family: var(--font-display);
   font-weight: 700;
 }
+
+/*
+ * iOS Safari 聚焦字号小于 16px 的输入框时会把整页放大，而且不会自动缩回，
+ * 结果搜索框一点，页面就被顶出视界。移动端统一把可输入控件的字号提到 16px。
+ * 组件里的 .field-input / .jump-input 都带类名，优先级高于标签选择器，所以这里用 !important。
+ */
+@media (max-width: 800px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

@@ -35,6 +35,7 @@
 
 - `@media (max-width: 800px)`：世界观页多列布局降列（地点组、文章网格改 1 列；角色网格改 `minmax(148px, 1fr)` 两列），关系图滑动提示出现。
 - `@media (max-width: 720px)`：正文与组件级微调（字号、内边距、资料栏小图 88px、看板娘 132×184）。
+- `@media (max-width: 800px)` 里统一把 `input / select / textarea` 的字号提到 16px（`!important` 压过组件类名）：iOS Safari 聚焦小于 16px 的输入框会整页放大且不缩回，搜索框一点就把内容顶出视界。
 
 ## 3. 卡片网格（人物卡 / 文章卡 / 书目卡）
 
