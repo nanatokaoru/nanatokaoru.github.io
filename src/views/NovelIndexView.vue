@@ -74,11 +74,12 @@ function volumeLink(part: PartId, entry: VolumeEntry) {
   return novelLink(part, entry.items[0]?.num ?? 1)
 }
 
-function volumeRange(entry: VolumeEntry): string {
+/** 卡片右上角的小标签：话号区间，省掉「第…话」的冗余字 */
+function volumeRangeShort(entry: VolumeEntry): string {
   const first = entry.items[0]?.num
   const last = entry.items[entry.items.length - 1]?.num
   if (first == null || last == null) return ''
-  return first === last ? `第 ${first} 话` : `第 ${first}–${last} 话`
+  return first === last ? `${first} 话` : `${first}–${last} 话`
 }
 
 
@@ -126,11 +127,11 @@ function wan(chars: number): string {
             class="vol-card"
             :to="volumeLink(item.id, entry)"
           >
-            <span class="vol-top">
+            <span class="vol-head">
               <span class="vol-no">第 {{ entry.volume }} 卷</span>
-              <span v-if="entry.title" class="vol-title">{{ entry.title }}</span>
-              <span class="vol-range">{{ volumeRange(entry) }}</span>
+              <span class="vol-range">{{ volumeRangeShort(entry) }}</span>
             </span>
+            <span v-if="entry.title" class="vol-title">{{ entry.title }}</span>
             <span v-if="entry.note" class="vol-note">{{ entry.note }}</span>
             <span v-if="entry.release" class="vol-release">{{ releaseLabel(entry.release) }} 发行</span>
           </RouterLink>
@@ -268,6 +269,7 @@ function wan(chars: number): string {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 132px;
   padding: 14px 16px;
   border-radius: var(--radius-card);
   background: var(--color-surface);
@@ -283,9 +285,9 @@ function wan(chars: number): string {
   color: var(--color-accent-ink);
 }
 
-.vol-top {
+.vol-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
 }
@@ -293,28 +295,31 @@ function wan(chars: number): string {
 .vol-no {
   flex: 0 0 auto;
   font-family: var(--font-display);
-  font-size: 14.5px;
+  font-size: 16px;
   letter-spacing: 0.04em;
   color: var(--color-text);
   transition: color 160ms ease;
 }
 
-.vol-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11.5px;
-  color: var(--color-muted);
-}
-
+/* 话号区间收成小胶囊，和卷号拉开层级 */
 .vol-range {
   flex: 0 0 auto;
   margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-frame);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--color-muted);
-  opacity: 0.85;
+}
+
+.vol-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--color-text);
+  opacity: 0.86;
 }
 
 .vol-note {
@@ -329,9 +334,14 @@ function wan(chars: number): string {
   word-break: auto-phrase;
 }
 
+/* 发行年月贴底右对齐：同行卡片底边对齐，不随简介长短漂移 */
 .vol-release {
-  font-size: 11px;
+  margin-top: auto;
+  padding-top: 2px;
+  align-self: flex-end;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
   color: var(--color-muted);
   opacity: 0.62;
 }

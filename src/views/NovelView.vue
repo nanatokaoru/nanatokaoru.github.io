@@ -120,6 +120,22 @@ const volumes = computed(() => {
   return groups
 })
 
+/** 卷折叠：默认只展开当前卷；搜索时全部展开，否则搜到别的卷也看不见 */
+const openVolumes = ref<Set<number>>(new Set())
+const currentVolume = computed(() => chapter.value?.volume ?? null)
+
+function isVolumeOpen(volume: number): boolean {
+  if (tocQuery.value.trim()) return true
+  return openVolumes.value.has(volume)
+}
+
+function toggleVolume(volume: number) {
+  const next = new Set(openVolumes.value)
+  if (next.has(volume)) next.delete(volume)
+  else next.add(volume)
+  openVolumes.value = next
+}
+
 function scrollToCurrent() {
   const panel = tocPanel.value
   const current = panel?.querySelector<HTMLElement>('.toc-item.current')
@@ -131,9 +147,39 @@ function toggleToc() {
   tocOpen.value = !tocOpen.value
   if (tocOpen.value) {
     tocQuery.value = ''
+    // 默认只展开当前卷，其它卷折起来，手机上一屏就能看清整本结构
+    openVolumes.value = new Set(currentVolume.value != null ? [currentVolume.value] : [])
     nextTick(scrollToCurrent)
   }
 }
+
+/** 顶栏在向下阅读时收起、向上滚时回来；目录展开时强制显示 */
+const barHidden = ref(false)
+let lastScrollY = 0
+let scrollTicking = false
+
+function onScroll() {
+  if (scrollTicking) return
+  scrollTicking = true
+  window.requestAnimationFrame(() => {
+    const y = window.scrollY
+    const delta = y - lastScrollY
+    if (Math.abs(delta) > 8) {
+      if (delta > 0 && y > 120) barHidden.value = true
+      else if (delta < 0) barHidden.value = false
+      lastScrollY = y
+    }
+    scrollTicking = false
+  })
+}
+
+watch(tocOpen, (open) => {
+  if (open) barHidden.value = false
+})
+
+watch(num, () => {
+  barHidden.value = false
+})
 
 function goNeighbor(direction: 'prev' | 'next') {
   const target = direction === 'prev' ? neighbors.value.prev : neighbors.value.next
@@ -164,8 +210,19 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 // 键盘翻页常驻；目录的 Esc 也走这里
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('scroll', onScroll)
+})
+
+/** 顶栏中央显示当前话，比固定写「小说文稿」有用 */
+const barText = computed(() =>
+  chapter.value ? `${chapter.value.num} · ${chapter.value.title}` : '小说文稿',
+)
 
 const readMinutes = computed(() => {
   if (!chapter.value) return 0
@@ -189,20 +246,27 @@ function novelLink(n: number) {
 
 <template>
   <div class="novel-page">
-    <header class="novel-bar">
-      <RouterLink v-if="part" class="chip" :to="{ name: 'part', params: { part } }">
-        返回篇章
-      </RouterLink>
-      <RouterLink v-else class="chip" :to="{ name: 'home' }">返回专题</RouterLink>
-
+    <header class="novel-bar" :class="{ 'is-hidden': barHidden }">
       <RouterLink
-        class="bar-title"
-        :to="{ name: 'novel-index' }"
-        @mouseenter="prefetchAll"
-        @focus="prefetchAll"
+        v-if="part"
+        class="chip chip-icon"
+        :to="{ name: 'part', params: { part } }"
+        aria-label="返回篇章"
+        title="返回篇章"
       >
-        小说文稿
+        ←
       </RouterLink>
+      <RouterLink
+        v-else
+        class="chip chip-icon"
+        :to="{ name: 'home' }"
+        aria-label="返回专题"
+        title="返回专题"
+      >
+        ←
+      </RouterLink>
+
+      <p class="bar-title" :title="barText">{{ barText }}</p>
 
       <button
         v-if="tocCount"
@@ -212,7 +276,8 @@ function novelLink(n: number) {
         :aria-expanded="tocOpen"
         @click="toggleToc"
       >
-        {{ tocOpen ? '收起目录' : `目录 · ${tocCount} 话` }}
+        {{ tocOpen ? '收起' : '目录' }}
+        <span class="chip-count">{{ tocCount }}</span>
       </button>
     </header>
 
@@ -231,12 +296,25 @@ function novelLink(n: number) {
       </div>
 
       <nav class="toc" aria-label="文稿目录">
-        <section v-for="group in volumes" :key="group.volume" class="toc-group">
+        <section
+          v-for="group in volumes"
+          :key="group.volume"
+          class="toc-group"
+          :class="{ 'is-current': group.items.some((item) => item.num === num) }"
+        >
           <h2 class="toc-vol">
-            第 {{ group.volume }} 卷
-            <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+            <button
+              type="button"
+              class="toc-vol-btn"
+              :aria-expanded="isVolumeOpen(group.volume)"
+              @click="toggleVolume(group.volume)"
+            >
+              <span class="toc-vol-caret" :class="{ open: isVolumeOpen(group.volume) }" />
+              <span class="toc-vol-name">第 {{ group.volume }} 卷</span>
+              <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+            </button>
           </h2>
-          <div class="toc-grid">
+          <div v-if="isVolumeOpen(group.volume)" class="toc-grid">
             <RouterLink
               v-for="item in group.items"
               :key="item.num"
@@ -311,6 +389,14 @@ function novelLink(n: number) {
 
       <footer class="sheet-foot">
         <RouterLink class="act" :to="mangaLink">对照漫画这一话</RouterLink>
+        <RouterLink
+          class="foot-link"
+          :to="{ name: 'novel-index' }"
+          @mouseenter="prefetchAll"
+          @focus="prefetchAll"
+        >
+          全部卷索引 →
+        </RouterLink>
         <span class="hint">文稿为本站根据原作逐话重写的叙述文本，非官方译本。</span>
       </footer>
 
@@ -361,18 +447,36 @@ function novelLink(n: number) {
   background: var(--color-bar);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--color-hairline);
+  transition: transform 240ms var(--motion-ease);
+  will-change: transform;
+}
+
+/* 向下读时让出屏幕，向上滚立刻回来 */
+.novel-bar.is-hidden {
+  transform: translateY(calc(-100% - 1px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .novel-bar {
+    transition: none;
+  }
 }
 
 .bar-title {
   flex: 1;
   min-width: 0;
   font-family: var(--font-display);
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  color: var(--color-muted);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.bar-title:hover {
+  color: var(--color-accent-ink);
 }
 
 .chip {
@@ -380,6 +484,7 @@ function novelLink(n: number) {
   height: 32px;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 0 14px;
   border-radius: 999px;
   background: var(--color-surface);
@@ -388,6 +493,21 @@ function novelLink(n: number) {
   font-size: 12.5px;
   cursor: pointer;
   transition: color 160ms ease, box-shadow 160ms ease;
+}
+
+/* 返回：手机上收成图标，别和标题、目录抢一行 */
+.chip-icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.chip-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.68;
 }
 
 .chip:hover {
@@ -557,18 +677,56 @@ function novelLink(n: number) {
   position: sticky;
   top: 46px;
   z-index: 1;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
   margin: 0;
-  padding: 12px 2px 8px;
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-hairline);
+}
+
+.toc-vol-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 2px;
+  border: 0;
+  background: transparent;
   font-family: var(--font-display);
   font-size: 12.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: var(--color-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.toc-vol-btn:hover {
+  color: var(--color-accent-ink);
+}
+
+/* 当前卷在折叠态也要一眼可辨 */
+.toc-group.is-current .toc-vol-btn {
+  color: var(--color-accent-ink);
+}
+
+.toc-vol-caret {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.72;
+  transform: rotate(-45deg);
+  transition: transform 160ms var(--motion-ease);
+}
+
+.toc-vol-caret.open {
+  transform: rotate(45deg);
+}
+
+.toc-vol-name {
+  flex: 0 0 auto;
 }
 
 .toc-vol-meta {
@@ -692,6 +850,16 @@ function novelLink(n: number) {
   margin-top: 44px;
   padding-top: 20px;
   border-top: 1px solid var(--color-frame);
+}
+
+.foot-link {
+  font-size: 12.5px;
+  color: var(--color-muted);
+  transition: color 140ms ease;
+}
+
+.foot-link:hover {
+  color: var(--color-accent-ink);
 }
 
 .act {
