@@ -1104,7 +1104,7 @@ function novelLink(n: number) {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 40px;
+  min-height: var(--ctl-h-compact);
   padding: 10px 2px;
   border: 0;
   background: transparent;

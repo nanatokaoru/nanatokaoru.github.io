@@ -812,7 +812,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
   width: 100%;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: var(--ctl-h-compact);
   margin: 0 0 12px;
   padding: 0 14px;
   border: 0;

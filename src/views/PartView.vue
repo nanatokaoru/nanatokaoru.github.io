@@ -446,7 +446,7 @@ h1 {
   align-items: center;
   gap: 8px;
   max-width: 100%;
-  min-height: 40px;
+  min-height: var(--ctl-h);
   padding: 8px 16px;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -627,7 +627,7 @@ h1 {
 
 .jump-input {
   width: 4.5em;
-  min-height: 44px;
+  min-height: var(--ctl-h);
   padding: 0 10px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-md);
@@ -644,7 +644,7 @@ h1 {
 }
 
 .jump-go {
-  min-height: 44px;
+  min-height: var(--ctl-h);
   min-width: 44px;
   padding: 0 14px;
   border: 1px solid var(--color-hairline);
@@ -683,7 +683,7 @@ h1 {
 
 .volume-jump a {
   min-width: 44px;
-  min-height: 44px;
+  min-height: var(--ctl-h);
   display: inline-flex;
   align-items: center;
   justify-content: center;

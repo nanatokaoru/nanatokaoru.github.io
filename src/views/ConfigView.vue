@@ -254,7 +254,7 @@ h1 {
 }
 
 .part {
-  min-height: 44px;
+  min-height: var(--ctl-h);
   border: none;
   background: transparent;
   color: inherit;
@@ -319,7 +319,7 @@ tr.dirty {
 .name {
   width: 180px;
   max-width: 28vw;
-  min-height: 36px;
+  min-height: var(--ctl-h-compact);
   padding: 6px 8px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-md);
@@ -328,7 +328,7 @@ tr.dirty {
 
 .page-input {
   width: 84px;
-  min-height: 36px;
+  min-height: var(--ctl-h-compact);
   padding: 6px 8px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-md);

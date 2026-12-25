@@ -523,7 +523,7 @@ onBeforeUnmount(() => {
   right: 12px;
   bottom: 12px;
   z-index: 30;
-  min-height: 34px;
+  min-height: var(--ctl-h-compact);
   padding: 6px 14px;
   border: 1px solid var(--color-border, rgba(176, 61, 110, 0.35));
   border-radius: var(--radius-pill);

@@ -187,7 +187,7 @@ onUnmounted(() => observer?.disconnect())
   left: 0;
   right: 0;
   bottom: 0;
-  min-height: 44px;
+  min-height: var(--ctl-h);
   padding: 0;
   border: 0;
   background: var(--color-surface);

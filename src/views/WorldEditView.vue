@@ -1094,7 +1094,7 @@ h1 {
 }
 
 .tabs button {
-  min-height: 40px;
+  min-height: var(--ctl-h-compact);
   padding: 8px 16px;
   border: none;
   border-radius: var(--radius-pill);
@@ -1147,7 +1147,7 @@ h1 {
 
 .group-edit-row input {
   width: 100%;
-  min-height: 36px;
+  min-height: var(--ctl-h-compact);
   padding: 6px 8px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
@@ -1243,7 +1243,7 @@ input,
 select,
 textarea {
   width: 100%;
-  min-height: 40px;
+  min-height: var(--ctl-h-compact);
   padding: 8px 10px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-md);

@@ -670,7 +670,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
+  min-height: var(--ctl-h);
   max-width: 50%;
   padding: 6px 12px;
   border: none;

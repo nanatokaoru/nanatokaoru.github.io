@@ -304,6 +304,7 @@ function wan(chars: number): string {
   display: flex;
   align-items: stretch;
   gap: 12px;
+  /* 卷册卡片的版面下限（图 + 两行字），不是控件高度 */
   min-height: 132px;
   padding: 14px 16px;
   border-radius: var(--radius-lg);

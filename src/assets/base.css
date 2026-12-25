@@ -25,6 +25,13 @@
   --radius-xl: 16px;
   --radius-pill: 999px;
   --radius-circle: 50%;
+  /*
+   * 控件高度只留两档，别再在组件里写像素值：
+   * ctl 主控件（主按钮/输入框/分页跳转/整块点击热区）· ctl-compact 次控件（编辑面板里的输入与标签页）
+   * 触控最小 44px 的红线只对主控件生效；图标按钮的高度由 radius-circle + padding 决定，不在此列。
+   */
+  --ctl-h: 44px;
+  --ctl-h-compact: 36px;
   --shadow-card: 0 4px 16px rgba(59, 42, 51, 0.08);
   --shadow-btn: 0 6px 14px rgba(59, 42, 51, 0.14);
   --shadow-btn-hover: 0 10px 20px rgba(59, 42, 51, 0.18);
