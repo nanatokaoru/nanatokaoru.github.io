@@ -6,8 +6,11 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import { installAnalytics } from './analytics'
+import { initTheme } from './composables/useTheme'
 import 'viewerjs/dist/viewer.css'
 import VueViewer from 'v-viewer'
+
+initTheme()
 
 const app = createApp(App)
 

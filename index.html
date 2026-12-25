@@ -4,9 +4,35 @@
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">
+    <!-- 添加到主屏：iOS 用 apple-touch-icon，Android/桌面用 manifest，打开后是整屏而不是带地址栏的浏览器页 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="奈奈与薰">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- 全站提供浅色与深色两套纸面；声明 light dark 可避免浏览器再做“强制深色”反色 -->
     <meta name="color-scheme" content="light dark">
+    <!--
+      纸面主题在绘制前先落一次：跟随系统时把系统结果写到 html[data-theme]，
+      手动选过浅/深的直接照用户的来。放在这里是为了避免深色系统下的白屏闪烁，
+      与应用内的 useTheme 共用同一份 localStorage 键。
+    -->
+    <script>
+      (function () {
+        var theme = 'light'
+        try {
+          var saved = localStorage.getItem('nanatokaoru.theme')
+          if (saved === 'light' || saved === 'dark') theme = saved
+          else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+            theme = 'dark'
+        } catch (error) {
+          /* 隐私模式下读不到 localStorage 就按浅色来 */
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script>
     <title>奈奈与薰的SM日记</title>
     <meta name="description" content="《奈奈与薰的SM日记》（甘詰留太）在线阅读：本篇、夏日篇、高校篇全部章节，按话、按卷浏览，支持日文版与中文版切换。">
     <meta name="theme-color" content="#b03d6e">

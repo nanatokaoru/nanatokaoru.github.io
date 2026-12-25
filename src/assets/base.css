@@ -31,25 +31,27 @@
  * 反色会把白底压成深灰、把正文压成半透明浅字，遇到亮部就彻底糊掉；
  * 这里主动给色，正文对比度可控。强调色分两支：accent 用于填充按钮（配白字），
  * accent-ink 用于深底上的文字，避免 #b03d6e 在暗底上读不出来。
+ *
+ * 深色只认 html[data-theme='dark']：跟随系统时由 useTheme 把系统结果写到这个属性上，
+ * 手动切浅/深时直接写死，两条路共用一套变量，不用再叠一层媒体查询。
  */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #161014;
-    --color-surface: #221a20;
-    --color-accent: #b03d6e;
-    --color-accent-ink: #e58cb3;
-    --color-accent-soft: #e58cb3;
-    --color-text: #f1e7ec;
-    --color-muted: #bca5b0;
-    --color-frame: #3b2c34;
-    --color-bar: rgba(22, 16, 20, 0.88);
-    --color-hairline: rgba(255, 255, 255, 0.16);
-    --color-hover-soft: rgba(255, 255, 255, 0.08);
-    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.4);
-    --shadow-btn: 0 6px 14px rgba(0, 0, 0, 0.5);
-    --shadow-btn-hover: 0 10px 20px rgba(0, 0, 0, 0.56);
-    --shadow-btn-press: 0 2px 6px rgba(0, 0, 0, 0.46);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #161014;
+  --color-surface: #221a20;
+  --color-accent: #b03d6e;
+  --color-accent-ink: #e58cb3;
+  --color-accent-soft: #e58cb3;
+  --color-text: #f1e7ec;
+  --color-muted: #bca5b0;
+  --color-frame: #3b2c34;
+  --color-bar: rgba(22, 16, 20, 0.88);
+  --color-hairline: rgba(255, 255, 255, 0.16);
+  --color-hover-soft: rgba(255, 255, 255, 0.08);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-btn: 0 6px 14px rgba(0, 0, 0, 0.5);
+  --shadow-btn-hover: 0 10px 20px rgba(0, 0, 0, 0.56);
+  --shadow-btn-press: 0 2px 6px rgba(0, 0, 0, 0.46);
 }
 
 @media (prefers-reduced-motion: reduce) {

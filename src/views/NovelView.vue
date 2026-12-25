@@ -16,6 +16,7 @@ import {
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useNovelProgress } from '@/composables/useNovelProgress'
 import { MEASURE_PX, TEXT_SIZE_PX, useReaderPrefs } from '@/composables/useReaderPrefs'
+import { useTheme, type ThemePref } from '@/composables/useTheme'
 import type { PartId } from '@/types/comic'
 
 const route = useRoute()
@@ -67,6 +68,15 @@ const INDENT_OPTIONS = [
   { value: 'indent', label: '首行缩进' },
   { value: 'flush', label: '段间留白' },
 ] as const
+
+/** 纸面配色：白天在户外可以把深色系统临时切回浅色，不用去改手机设置 */
+const { themePref, setThemePref } = useTheme()
+
+const THEME_OPTIONS: readonly { value: ThemePref; label: string }[] = [
+  { value: 'auto', label: '跟随系统' },
+  { value: 'light', label: '浅色' },
+  { value: 'dark', label: '深色' },
+]
 
 const prefsOpen = ref(false)
 
@@ -416,7 +426,7 @@ function novelLink(n: number) {
         class="chip pref-toggle"
         aria-controls="novel-prefs"
         :aria-expanded="prefsOpen"
-        title="阅读设置：字号、行宽、首行缩进"
+        title="阅读设置：字号、行宽、缩进、纸面"
         @click="togglePrefs"
       >
         <svg class="pref-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
@@ -435,7 +445,7 @@ function novelLink(n: number) {
     />
 
     <Transition name="pref">
-      <div v-if="prefsOpen" id="novel-prefs" class="pref-panel" role="group" aria-label="阅读排版设置">
+      <div v-if="prefsOpen" id="novel-prefs" class="pref-panel" role="group" aria-label="阅读设置">
         <div class="pref-row">
           <span class="pref-name">字号</span>
           <div class="pref-segs" role="group" aria-label="正文字号">
@@ -479,6 +489,22 @@ function novelLink(n: number) {
               :class="{ active: indent === opt.value }"
               :aria-pressed="indent === opt.value"
               @click="setIndent(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-name">纸面</span>
+          <div class="pref-segs" role="group" aria-label="纸面配色">
+            <button
+              v-for="opt in THEME_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="pref-seg"
+              :class="{ active: themePref === opt.value }"
+              :aria-pressed="themePref === opt.value"
+              @click="setThemePref(opt.value)"
             >
               {{ opt.label }}
             </button>
@@ -1327,14 +1353,12 @@ function novelLink(n: number) {
   letter-spacing: 0.04em;
 }
 
-/* 深色底下 7% 的掺色几乎看不出来，单独抬到 16% 才读得出「这是换篇」 */
-@media (prefers-color-scheme: dark) {
-  .pager-link.is-cross {
-    background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
-    box-shadow:
-      var(--shadow-card),
-      inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
-  }
+/* 深色底下 7% 的掺色几乎看不出来，单独抬到 22% 才读得出「这是换篇」 */
+html[data-theme='dark'] .pager-link.is-cross {
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-surface));
+  box-shadow:
+    var(--shadow-card),
+    inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
 }
 
 .pager-label {
@@ -1430,30 +1454,28 @@ function novelLink(n: number) {
 }
 
 /* 深色环境的结构微调；配色 token 统一由 base.css 提供 */
-@media (prefers-color-scheme: dark) {
-  .novel-bar {
-    background: var(--color-bar);
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-  }
+html[data-theme='dark'] .novel-bar {
+  background: var(--color-bar);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
 
-  .paper {
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  }
+html[data-theme='dark'] .paper {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
 
-  .toc-panel {
-    box-shadow:
-      0 20px 46px rgba(0, 0, 0, 0.6),
-      0 4px 12px rgba(0, 0, 0, 0.4),
-      0 0 0 1px rgba(255, 255, 255, 0.08);
-  }
+html[data-theme='dark'] .toc-panel {
+  box-shadow:
+    0 20px 46px rgba(0, 0, 0, 0.6),
+    0 4px 12px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
 
-  .toc-item.current {
-    background: rgba(229, 140, 179, 0.16);
-    box-shadow: inset 2px 0 0 var(--color-accent-ink);
-  }
+html[data-theme='dark'] .toc-item.current {
+  background: rgba(229, 140, 179, 0.16);
+  box-shadow: inset 2px 0 0 var(--color-accent-ink);
+}
 
-  .pager-link.is-empty {
-    background: transparent;
-  }
+html[data-theme='dark'] .pager-link.is-empty {
+  background: transparent;
 }
 </style>
