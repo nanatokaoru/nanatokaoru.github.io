@@ -50,11 +50,22 @@ function onSpyScroll() {
 onMounted(() => {
   updateActiveSection()
   window.addEventListener('scroll', onSpyScroll, { passive: true })
+  if (navEl.value) {
+    navHeight.value = navEl.value.offsetHeight
+    if (typeof ResizeObserver !== 'undefined') {
+      navObserver = new ResizeObserver(() => {
+        if (navEl.value) navHeight.value = navEl.value.offsetHeight
+      })
+      navObserver.observe(navEl.value)
+    }
+  }
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onSpyScroll)
   if (spyFrame) cancelAnimationFrame(spyFrame)
+  navObserver?.disconnect()
+  navObserver = null
 })
 
 const NODE_HALF_W = 60
@@ -127,6 +138,72 @@ const characterGroups = computed(() =>
   })).filter((g) => g.items.length > 0),
 )
 
+/**
+ * 分区导航是吸顶的，角色分组条要贴在它下面，所以实际高度得量出来：
+ * 窄屏上导航会折成两行，写死一个数会压住字。
+ */
+const navEl = ref<HTMLElement | null>(null)
+const navHeight = ref(56)
+let navObserver: ResizeObserver | null = null
+
+/** 收起的分组：31 个人一次铺开太长，留标题就能扫 */
+const collapsedGroups = ref<Set<string>>(new Set())
+
+function toggleGroup(name: string) {
+  const next = new Set(collapsedGroups.value)
+  if (next.has(name)) next.delete(name)
+  else next.add(name)
+  collapsedGroups.value = next
+}
+
+function isGroupOpen(name: string) {
+  return !collapsedGroups.value.has(name)
+}
+
+function jumpToGroup(name: string) {
+  if (!isGroupOpen(name)) toggleGroup(name)
+  void nextTick(() => {
+    const el = Array.from(document.querySelectorAll<HTMLElement>('.character-group')).find(
+      (node) => node.dataset.group === name,
+    )
+    el?.scrollIntoView({ behavior: foldInstant() ? 'auto' : 'smooth', block: 'start' })
+  })
+}
+
+function foldInstant() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+}
+
+/* 折叠用高度过渡：grid-template-rows 0fr→1fr 在老 Safari 上不插值 */
+function onFoldEnter(el: Element) {
+  const box = el as HTMLElement
+  if (foldInstant()) return
+  box.style.height = '0px'
+  box.style.overflow = 'hidden'
+  requestAnimationFrame(() => {
+    box.style.height = `${box.scrollHeight}px`
+  })
+}
+
+function onFoldAfterEnter(el: Element) {
+  const box = el as HTMLElement
+  box.style.height = ''
+  box.style.overflow = ''
+}
+
+function onFoldLeave(el: Element) {
+  const box = el as HTMLElement
+  box.style.overflow = 'hidden'
+  if (foldInstant()) {
+    box.style.height = '0px'
+    return
+  }
+  box.style.height = `${box.scrollHeight}px`
+  requestAnimationFrame(() => {
+    box.style.height = '0px'
+  })
+}
+
 const placeGroups = computed(() => {
   const order: string[] = []
   for (const place of WORLD_PLACES) {
@@ -150,7 +227,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 </script>
 
 <template>
-  <div class="page world-page">
+  <div class="page world-page" :style="{ '--world-nav-h': `${navHeight}px` }">
     <nav class="top">
       <BackLink :to="{ name: 'home' }" label="返回专题" />
       <h1 class="display-title">世界观</h1>
@@ -160,7 +237,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
       </p>
     </nav>
 
-    <nav class="sections" aria-label="世界观分区">
+    <nav ref="navEl" class="sections" aria-label="世界观分区">
       <a
         v-for="section in SECTIONS"
         :key="section.id"
@@ -255,9 +332,48 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
         />
       </Transition>
 
-      <div v-for="group in characterGroups" :key="group.group" class="character-group">
-        <h3 class="group-title muted">{{ group.group }}</h3>
-        <div class="character-grid">
+      <nav
+        v-if="characterGroups.length > 1"
+        class="group-index"
+        aria-label="角色分组快速跳转"
+      >
+        <button
+          v-for="group in characterGroups"
+          :key="group.group"
+          type="button"
+          class="group-chip"
+          :class="{ 'is-closed': !isGroupOpen(group.group) }"
+          @click="jumpToGroup(group.group)"
+        >
+          {{ group.group }}
+          <span class="group-chip-count">{{ group.items.length }}</span>
+        </button>
+      </nav>
+
+      <div
+        v-for="group in characterGroups"
+        :key="group.group"
+        class="character-group"
+        :data-group="group.group"
+      >
+        <button
+          type="button"
+          class="group-bar"
+          :aria-expanded="isGroupOpen(group.group)"
+          @click="toggleGroup(group.group)"
+        >
+          <span class="group-bar-caret" :class="{ open: isGroupOpen(group.group) }" />
+          <span class="group-bar-name display-title">{{ group.group }}</span>
+          <span class="group-bar-count muted">{{ group.items.length }} 人</span>
+        </button>
+        <Transition
+          name="fold"
+          @enter="onFoldEnter"
+          @after-enter="onFoldAfterEnter"
+          @leave="onFoldLeave"
+        >
+          <div v-if="isGroupOpen(group.group)" class="group-fold">
+            <div class="character-grid">
           <button
             v-for="c in group.items"
             :key="c.id"
@@ -278,7 +394,9 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
               <p class="character-line muted">{{ c.line }}</p>
             </div>
           </button>
-        </div>
+            </div>
+          </div>
+        </Transition>
       </div>
     </section>
 
@@ -431,7 +549,7 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 
 .world-section {
   margin-bottom: 56px;
-  scroll-margin-top: 72px;
+  scroll-margin-top: calc(var(--world-nav-h, 56px) + 16px);
 }
 
 .section-title {
@@ -617,13 +735,126 @@ function previewOf(group: { items: { article: { title: string } }[] }) {
 
 /* Characters */
 .character-group + .character-group {
-  margin-top: 28px;
+  margin-top: 22px;
 }
 
-.group-title {
+.character-group {
+  scroll-margin-top: calc(var(--world-nav-h, 56px) + 8px);
+}
+
+/* 分组快速跳转：31 个人一屏扫不完，先给一行「目录」；做成纯文字，别和上面的胶囊导航抢眼 */
+.group-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0 0 14px;
+}
+
+.group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
   font-size: 13px;
-  margin-bottom: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group-chip:hover {
+    color: var(--color-accent-ink);
+  }
+}
+
+.group-chip:focus-visible {
+  color: var(--color-accent-ink);
+  border-bottom-color: currentColor;
+}
+
+.group-chip-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+/* 收起的分组在目录里也变淡，一眼看出被折起来了 */
+.group-chip.is-closed {
+  opacity: 0.5;
+}
+
+/* 分组条吸在分区导航下面：滚进一整屏卡片时，仍然知道自己在哪一组 */
+.group-bar {
+  position: sticky;
+  top: var(--world-nav-h, 56px);
+  z-index: 5;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0 0 12px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  /* 卡片会从它下面穿过去，底色必须实心，不然立绘透上来一片花 */
+  background: var(--color-surface);
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--color-frame), 0 6px 16px rgba(59, 42, 51, 0.08);
+  color: var(--color-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-bar:hover .group-bar-name,
+.group-bar:focus-visible .group-bar-name {
+  color: var(--color-accent-ink);
+}
+
+.group-bar-caret {
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  color: var(--color-accent-ink);
+  transform: rotate(90deg);
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+
+.group-bar-caret.open {
+  transform: rotate(90deg);
+}
+
+.group-bar-caret:not(.open) {
+  transform: rotate(0deg);
+}
+
+.group-bar-name {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.group-bar-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+
+.fold-enter-active,
+.fold-leave-active {
+  overflow: hidden;
+  transition: height 220ms var(--motion-ease);
 }
 
 .character-grid {
