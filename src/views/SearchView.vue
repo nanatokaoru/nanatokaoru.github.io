@@ -31,6 +31,23 @@ const hits = computed(() =>
   }),
 )
 
+/**
+ * 命中一次最多几百条，全量铺成卡片的话首屏 DOM 太重、手机滑起来发涩。
+ * 先给 60 条，剩下的按需展开；换词或换分类就收回第一批。
+ */
+const PAGE_SIZE = 60
+const visibleCount = ref(PAGE_SIZE)
+const shownHits = computed(() => hits.value.slice(0, visibleCount.value))
+const remaining = computed(() => Math.max(0, hits.value.length - shownHits.value.length))
+
+watch([query, kind], () => {
+  visibleCount.value = PAGE_SIZE
+})
+
+function showMore() {
+  visibleCount.value += PAGE_SIZE
+}
+
 /** 每个分类有多少条命中，用来标在筛选条上；0 条的置灰不可点。 */
 const kindCounts = computed(() => {
   const counts: Record<string, number> = {}
@@ -194,7 +211,7 @@ function moveFocus(event: KeyboardEvent) {
         </p>
 
         <ul v-if="hits.length" class="hits" @keydown="moveFocus">
-          <li v-for="hit in hits" :key="`${hit.k}-${hit.u}`">
+          <li v-for="hit in shownHits" :key="`${hit.k}-${hit.u}`">
             <RouterLink class="hit" :to="hit.u">
               <span class="hit-kind">{{ hit.k }}</span>
               <span class="hit-body">
@@ -209,6 +226,12 @@ function moveFocus(event: KeyboardEvent) {
             </RouterLink>
           </li>
         </ul>
+
+        <p v-if="remaining" class="more-row">
+          <button class="more-btn" type="button" @click="showMore">
+            显示更多（还有 {{ remaining }} 条）
+          </button>
+        </p>
 
         <p v-else class="hint muted">
           换个词试试，或者只搜其中两个字。整句太长时，每个词都必须能对上才会命中。
@@ -423,6 +446,36 @@ function moveFocus(event: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.more-row {
+  margin: 12px 0 0;
+  display: flex;
+  justify-content: center;
+}
+
+.more-btn {
+  min-height: var(--ctl-h-compact);
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-frame);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.more-btn:hover {
+  box-shadow: inset 0 0 0 1px rgba(176, 61, 110, 0.35);
+  color: var(--color-accent-ink);
+}
+
+.more-btn:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
 }
 
 .hit {
