@@ -60,6 +60,12 @@ const router = createRouter({
       name: 'novel',
       component: () => import('../views/NovelView.vue'),
     },
+    {
+      // 搜索页只用一份 63KB 的静态索引，单独成路由，不塞进任何既有页面
+      path: '/search',
+      name: 'search',
+      component: () => import('../views/SearchView.vue'),
+    },
     ...(import.meta.env.DEV
       ? [
           {

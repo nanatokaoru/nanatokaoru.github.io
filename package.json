@@ -16,6 +16,7 @@
     "aspects": "python scripts/make_page_aspects.py",
     "world:split": "node scripts/split_world_analysis.mjs",
     "catalog:meta": "node scripts/make_catalog_meta.mjs",
+    "search:index": "node scripts/make_search_index.mjs",
     "art:webp": "python scripts/make_art_webp.py"
   },
   "dependencies": {

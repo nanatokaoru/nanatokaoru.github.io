@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { RouterView } from 'vue-router'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import Live2dWidget from '@/components/Live2dWidget.vue'
 
 // 阅读页占满整个视口，不做位移，只淡入淡出，避免影响阅读器的尺寸测量。
@@ -7,6 +8,23 @@ import Live2dWidget from '@/components/Live2dWidget.vue'
 function transitionFor(name: unknown): string {
   return name === 'read' ? 'page-read' : 'page'
 }
+
+// Ctrl/⌘ + K 全站可唤起搜索。输入框、文本域里不拦，免得打断正文留痕以外的输入。
+const router = useRouter()
+const route = useRoute()
+
+function onKeydown(event: KeyboardEvent) {
+  if (!(event.key === 'k' || event.key === 'K')) return
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+  const target = event.target as HTMLElement | null
+  if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+  if (route.name === 'search') return
+  event.preventDefault()
+  void router.push({ name: 'search' })
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>

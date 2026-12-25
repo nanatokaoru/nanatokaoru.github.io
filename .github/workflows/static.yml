@@ -75,6 +75,10 @@ jobs:
         run: python3 scripts/make_lqip.py
       - name: Generate sitemap
         run: node scripts/make_sitemap.mjs
+      # 搜索索引跟 sitemap 一样是构建产物：话名、文章标题、角色/地点名都从
+      # src/data 现扫，改稿加文章不用手动同步。63KB（gzip 10KB），进包但不进首屏。
+      - name: Generate search index
+        run: node scripts/make_search_index.mjs
       - name: Build
         run: npm run build
       # Pages 上限 1GB 罚在最后一步：提前算 dist 实际体积，超 800MB 警告、超 950MB 直接失败。

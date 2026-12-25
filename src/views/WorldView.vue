@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import BackLink from '@/components/BackLink.vue'
 import CharacterDialog from '@/components/CharacterDialog.vue'
 import PortraitMonogram from '@/components/PortraitMonogram.vue'
@@ -130,6 +131,15 @@ function closeCharacter() {
   returnFocus = null
   void nextTick(() => target?.focus())
 }
+
+// 搜索页的角色结果带 ?char=<id> 进来，落地就开这张人卡，省得再翻名单
+const route = useRoute()
+onMounted(() => {
+  const wanted = String(route.query.char ?? '')
+  if (wanted && WORLD_CHARACTERS.some((character) => character.id === wanted)) {
+    openCharacter(wanted)
+  }
+})
 
 const characterGroups = computed(() =>
   WORLD_GROUPS.map((group) => ({

@@ -120,6 +120,7 @@ function wan(chars: number): string {
     <header class="index-bar">
       <BackLink variant="icon" :to="{ name: 'home' }" label="返回专题" />
       <span class="bar-title">小说文稿 · 全部卷</span>
+      <RouterLink class="chip" :to="{ name: 'search' }">搜索</RouterLink>
       <RouterLink class="chip" :to="{ name: 'part', params: { part: 'main' } }">漫画阅读</RouterLink>
     </header>
 

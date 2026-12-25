@@ -117,6 +117,7 @@ const resumeSecondary = computed(() => resumeEntries.value[1] ?? null)
           </RouterLink>
           <RouterLink class="btn btn-quiet" :to="{ name: 'world' }">世界观</RouterLink>
           <RouterLink class="btn btn-quiet" :to="{ name: 'novel-index' }">小说文稿</RouterLink>
+          <RouterLink class="btn btn-quiet" :to="{ name: 'search' }">搜索</RouterLink>
           <RouterLink v-if="resumeSecondary" class="btn btn-quiet" :to="resumeSecondary.to">
             继续{{ resumeSecondary.kind === 'manga' ? '漫画' : '文稿' }}
           </RouterLink>
