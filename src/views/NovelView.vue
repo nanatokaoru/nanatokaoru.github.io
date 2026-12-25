@@ -3,7 +3,9 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isPartId } from '@/data/catalog'
 import {
+  PARTS,
   loadNovelPart,
+  novelChapterNums,
   novelNeighbors,
   novelTotalChars,
   type NovelChapter,
@@ -45,9 +47,39 @@ watch(
     if (token !== loadToken) return
     chapters.value = list
     loading.value = false
+    prefetchSiblings()
   },
   { immediate: true },
 )
+
+/** 清单里的话号：正文还在下载时，目录也能先出话号，不至于连按钮都没有 */
+const allNums = computed(() => (part.value ? novelChapterNums(part.value) : []))
+const tocCount = computed(() => catalog.value.length || allNums.value.length)
+
+/** 章节加载完成后空闲时预取另外两篇，跨篇换章不用再等整块下载 */
+let siblingPrefetched = false
+function prefetchSiblings() {
+  if (siblingPrefetched) return
+  siblingPrefetched = true
+  const run = () => {
+    for (const id of PARTS) {
+      if (id !== part.value) void loadNovelPart(id).catch(() => undefined)
+    }
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 4000 })
+  } else {
+    window.setTimeout(run, 2500)
+  }
+}
+
+/** 悬停顶栏「小说文稿」= 想去索引页，把三篇都备好 */
+let allPrefetched = false
+function prefetchAll() {
+  if (allPrefetched) return
+  allPrefetched = true
+  for (const id of PARTS) void loadNovelPart(id).catch(() => undefined)
+}
 
 const chapter = computed(() => chapters.value.find((item) => item.num === num.value) ?? null)
 const neighbors = computed(() => novelNeighbors(chapters.value, num.value))
@@ -61,6 +93,14 @@ const filteredCatalog = computed(() => {
   return catalog.value.filter(
     (item) => String(item.num).includes(q) || item.title.toLowerCase().includes(q),
   )
+})
+
+/** 正文未到位时的搜索：只按话号过滤清单 */
+const filteredNums = computed(() => {
+  if (catalog.value.length) return []
+  const q = tocQuery.value.trim()
+  if (!q) return allNums.value
+  return allNums.value.filter((n) => String(n).includes(q))
 })
 
 /** 目录按卷分组，顺序与话号一致 */
@@ -138,23 +178,30 @@ function novelLink(n: number) {
       </RouterLink>
       <RouterLink v-else class="chip" :to="{ name: 'home' }">返回专题</RouterLink>
 
-      <RouterLink class="bar-title" :to="{ name: 'novel-index' }">小说文稿</RouterLink>
+      <RouterLink
+        class="bar-title"
+        :to="{ name: 'novel-index' }"
+        @mouseenter="prefetchAll"
+        @focus="prefetchAll"
+      >
+        小说文稿
+      </RouterLink>
 
       <button
-        v-if="catalog.length"
+        v-if="tocCount"
         type="button"
         class="chip"
         aria-controls="novel-toc"
         :aria-expanded="tocOpen"
         @click="toggleToc"
       >
-        {{ tocOpen ? '收起目录' : `目录 · ${catalog.length} 话` }}
+        {{ tocOpen ? '收起目录' : `目录 · ${tocCount} 话` }}
       </button>
     </header>
 
-    <div v-if="tocOpen && catalog.length" class="toc-backdrop" @click="tocOpen = false" />
+    <div v-if="tocOpen && tocCount" class="toc-backdrop" @click="tocOpen = false" />
 
-    <div v-if="tocOpen && catalog.length" id="novel-toc" ref="tocPanel" class="toc-panel">
+    <div v-if="tocOpen && tocCount" id="novel-toc" ref="tocPanel" class="toc-panel">
       <div class="toc-head">
         <input
           v-model="tocQuery"
@@ -163,34 +210,57 @@ function novelLink(n: number) {
           placeholder="搜索话号或标题，如 151 / 纾压"
           aria-label="在目录中搜索话号或标题"
         />
-        <span class="toc-hit">{{ filteredCatalog.length }} / {{ catalog.length }}</span>
+        <span v-if="catalog.length" class="toc-hit">
+          {{ filteredCatalog.length }} / {{ catalog.length }}
+        </span>
+        <span v-else class="toc-hit">载入中 · {{ filteredNums.length }} 话</span>
       </div>
 
       <nav class="toc" aria-label="文稿目录">
-        <section v-for="group in volumes" :key="group.volume" class="toc-group">
-          <h2 class="toc-vol">
-            第 {{ group.volume }} 卷
-            <span class="toc-vol-meta">{{ group.items.length }} 话</span>
-          </h2>
-          <div class="toc-grid">
+        <template v-if="catalog.length">
+          <section v-for="group in volumes" :key="group.volume" class="toc-group">
+            <h2 class="toc-vol">
+              第 {{ group.volume }} 卷
+              <span class="toc-vol-meta">{{ group.items.length }} 话</span>
+            </h2>
+            <div class="toc-grid">
+              <RouterLink
+                v-for="item in group.items"
+                :key="item.num"
+                class="toc-item"
+                :class="{ current: item.num === num }"
+                :aria-current="item.num === num ? 'page' : undefined"
+                :to="novelLink(item.num)"
+                @click="tocOpen = false"
+              >
+                <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
+                <span class="toc-name">{{ item.title }}</span>
+              </RouterLink>
+            </div>
+          </section>
+          <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
+        </template>
+
+        <template v-else>
+          <div class="toc-grid toc-nums">
             <RouterLink
-              v-for="item in group.items"
-              :key="item.num"
+              v-for="n in filteredNums"
+              :key="n"
               class="toc-item"
-              :class="{ current: item.num === num }"
-              :aria-current="item.num === num ? 'page' : undefined"
-              :to="novelLink(item.num)"
+              :class="{ current: n === num }"
+              :aria-current="n === num ? 'page' : undefined"
+              :to="novelLink(n)"
               @click="tocOpen = false"
             >
-              <span class="toc-num">{{ String(item.num).padStart(2, '0') }}</span>
-              <span class="toc-name">{{ item.title }}</span>
+              {{ String(n).padStart(2, '0') }}
             </RouterLink>
           </div>
-        </section>
-        <p v-if="!volumes.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
+          <p v-if="!filteredNums.length" class="toc-empty">没有匹配的话，换个关键词试试。</p>
+          <p v-else class="toc-loading">正文载入中，标题稍后补齐。</p>
+        </template>
       </nav>
 
-      <div class="toc-jump">
+      <div v-if="catalog.length" class="toc-jump">
         <RouterLink
           v-if="neighbors.prev"
           class="toc-jump-link"
@@ -567,6 +637,35 @@ function novelLink(n: number) {
   line-clamp: 2;
   word-break: auto-phrase;
 }
+
+/* 正文未到位时的纯话号占位网格（选择器带 .toc-grid 提高权重，压过窄屏单列规则） */
+.toc-grid.toc-nums {
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 2px;
+}
+
+.toc-nums .toc-item {
+  justify-content: center;
+  padding: 6px 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* 纯话号格子里的当前话：用色块高亮，避免左侧竖条在居中内容上像括号 */
+.toc-nums .toc-item.current {
+  box-shadow: none;
+  background: rgba(176, 61, 110, 0.14);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+}
+
+.toc-loading {
+  padding: 14px 2px 4px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
 
 .sheet {
   max-width: 720px;
